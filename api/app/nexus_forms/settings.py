@@ -36,6 +36,11 @@ LOG_SQL = False
 # Application definition
 
 INSTALLED_APPS = [
+    "unfold",
+    "unfold.contrib.filters",
+    "unfold.contrib.forms",
+    "unfold.contrib.inlines",
+    "unfold.contrib.simple_history",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -44,6 +49,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django_filters",
     "django_extensions",
+    "simple_history",
     "corsheaders",
     "rest_framework",
     "drf_auto_endpoint",
@@ -64,9 +70,10 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
 ]
 
-ROOT_URLCONF = "fsex.urls"
+ROOT_URLCONF = "nexus_forms.urls"
 
 TEMPLATES = [
     {
@@ -84,7 +91,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = "fsex.wsgi.application"
+WSGI_APPLICATION = "nexus_forms.wsgi.application"
 
 
 # Database

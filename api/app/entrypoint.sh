@@ -13,7 +13,7 @@ python manage.py db init
 if [ "$DJANGO_DEBUG" == "True" ]; then
   python manage.py runserver 0.0.0.0:${PORT}
 else
-  gunicorn fsex.asgi:application \
+  gunicorn nexus_forms.asgi:application \
     --log-file - \
     --workers 4 \
     --worker-class uvicorn.workers.UvicornWorker \

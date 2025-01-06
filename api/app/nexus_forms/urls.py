@@ -20,10 +20,14 @@ from django.urls import include, path
 from drf_auto_endpoint.router import router
 from drf_yasg import openapi
 from drf_yasg.views import get_schema_view
+from core import views
+from registration import views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include(router.urls)),
+    path('send-invite/', views.send_invite, name='send_invite'),
+    path('register/<uuid:token>/', views.register_with_invite, name='register_with_invite'),
 ]
 
 if settings.DEBUG:

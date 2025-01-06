@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Send Invite</title>
+</head>
+<body>
+    <h2>Send an Invite</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Send Invitation</button>
+    </form>
+</body>
+</html>

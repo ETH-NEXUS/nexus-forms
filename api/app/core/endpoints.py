@@ -1,8 +1,4 @@
 from drf_auto_endpoint import endpoints
-from .models import Book, Author
-from .serializers import BookSerializer
-from drf_auto_endpoint.router import register
-
 
 class DefaultEndpoint(endpoints.Endpoint):
     """The default Endpoint"""
@@ -15,14 +11,3 @@ class DefaultEndpoint(endpoints.Endpoint):
             return self.url
 
         return "{}".format(self.model_name.replace("_", "-"))
-
-
-@register
-class BookEndpoint(DefaultEndpoint):
-    model = Book
-    base_serializer = BookSerializer
-
-
-@register
-class AuthorEndpoint(DefaultEndpoint):
-    model = Author

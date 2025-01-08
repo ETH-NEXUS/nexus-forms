@@ -12,7 +12,7 @@ const updateDarkMode = () => {
 };
 
 const fetchData = async () => {
-  const response = await useAPI('books/', { method: 'GET' });
+  const response = await useAPI('invitations/', { method: 'GET' });
   console.log(response.data._value);
   return response;
 };

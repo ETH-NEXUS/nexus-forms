@@ -11,16 +11,14 @@ def send_invite(request):
     if request.method == 'POST':
         form = InviteForm(request.POST)
         if form.is_valid():
-            # Create an invitation
+
             email = form.cleaned_data['email']
             invitation, created = Invitation.objects.get_or_create(email=email)
 
-            # Generate the invite link
             invite_link = request.build_absolute_uri(
                 reverse('register_with_invite', kwargs={'token': invitation.token})
             )
 
-            # Send the invite email
             send_mail(
                 subject='You are invited to join our site!',
                 message=f'Use the following link to register: {invite_link}',

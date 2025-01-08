@@ -1,0 +1,139 @@
+from os.path import join
+
+from django.contrib.auth.models import User
+from django.db import models
+from django.db.models import UniqueConstraint, Deferrable
+from markdownfield.models import MarkdownField, RenderedMarkdownField
+from markdownfield.validators import VALIDATOR_NULL
+from simple_history.models import HistoricalRecords, HistoricForeignKey
+
+def file_path(instance, filename):
+    return join(instance.__class__.__name__, str(instance.id), filename)
+
+class Question(models.Model):
+    QUESTION_TYPE_CHOICES = (
+        ('string', 'string'),
+        ('integer', 'integer'),
+        ('float', 'float'),
+        ('file', 'file'),
+        ('single_select', 'single_select'),
+        ('multiple_select', 'multiple_select'),
+        ('approve_with_comment', 'approve_with_comment'),
+        ('text_block', 'text_block'),
+    )
+
+    label = MarkdownField(rendered_field='label_rendered', validator=VALIDATOR_NULL)
+    label_rendered = RenderedMarkdownField()
+    description = MarkdownField(blank=True, null=True, rendered_field='description_rendered',
+                                validator=VALIDATOR_NULL)
+    description_rendered = RenderedMarkdownField()
+    type = models.CharField(max_length=50, choices=QUESTION_TYPE_CHOICES)
+    # For e.g. choices
+    metadata = models.JSONField(default=dict, blank=True)
+    # description / hint help / text field
+    history = HistoricalRecords()
+
+    def __str__(self):
+        ret = self.label
+        if self.type in ['float', 'single_select', 'multiple_select']:
+            ret += f" ({self.type}: {self.metadata})"
+        else:
+            ret += f" ({self.type})"
+        return ret
+
+class Answer(models.Model):
+    related_name = 'answers'
+    question = HistoricForeignKey(Question, on_delete=models.RESTRICT)
+    value = models.JSONField()
+    history = HistoricalRecords()
+
+class AnswerAttachment(models.Model):
+    related_name = 'answer_attachments'
+    answer = HistoricForeignKey(Answer, related_name=related_name, on_delete=models.PROTECT)
+    TYPE_CHOICES = (
+        ('t', 'text/plain'),
+        ('p', 'application/pdf'),
+        ('j', 'image/jpeg'),
+        ('n', 'image/png'),
+        ('g', 'image/gif'),
+        ('s', 'image/svg+xml'),
+        ('v', 'video/mp4'),
+    )
+    TYPE_CHOICES_KEY_TO_VALUE = dict(TYPE_CHOICES)
+    TYPE_CHOICES_VALUE_TO_KEY = dict((t[::-1] for t in TYPE_CHOICES))
+    type = models.CharField(max_length=1, choices=TYPE_CHOICES)
+    value = models.FileField(upload_to=file_path)
+    history = HistoricalRecords()
+
+    # Overriding the function allows to use 'instance.id' in the 'file_path' function.
+    def save(self, *args, **kwargs):
+        if self.pk is None:
+            tmp = self.value
+            self.value = None
+            super(AnswerAttachment, self).save(*args, **kwargs)
+            self.value = tmp
+            super(AnswerAttachment, self).save(update_fields=['value'])
+        else:
+            super(AnswerAttachment, self).save(*args, **kwargs)
+
+class Image(models.Model):
+    name = models.CharField(max_length=100)
+    image = models.ImageField(upload_to='images')
+
+class FormQuestion(models.Model):
+    related_name = 'form_questions'
+    form = HistoricForeignKey('Form', related_name=related_name, on_delete=models.RESTRICT)
+    question = HistoricForeignKey(Question, related_name=related_name, on_delete=models.RESTRICT)
+    position = models.PositiveSmallIntegerField()
+    history = HistoricalRecords()
+
+    class Meta:
+        # Ensures that no form has two or more identical questions and that all positions of a form are unique.
+        constraints = [UniqueConstraint(
+            name='unique__question',
+            fields=('form_id', 'question_id'),
+        ),
+            UniqueConstraint(
+                name='unique__question_position',
+                fields=('form_id', 'position'),
+                # Allows switching positions easily.
+                deferrable=Deferrable.DEFERRED,
+            )]
+
+    def validate_unique(self, exclude=None):
+        # Let the database handle it because it is superior (can do it in a DEFERRED mode).
+        super().validate_unique(exclude='unique__question_position')
+
+    def __str__(self):
+        return f"{self.form} <=> {self.question}"
+
+class Form(models.Model):
+    related_name = 'forms'
+    title = models.CharField(max_length=100)
+    introduction = MarkdownField(null=True, rendered_field='introduction_rendered', validator=VALIDATOR_NULL)
+    introduction_rendered = RenderedMarkdownField(null=True)
+    questions = models.ManyToManyField(Question, through=FormQuestion, blank=True)
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return f"{self.title}"
+
+class Submission(models.Model):
+    related_name = 'submissions'
+    form = HistoricForeignKey(Form, related_name=related_name, on_delete=models.RESTRICT)
+    user = HistoricForeignKey(User, related_name=related_name, on_delete=models.CASCADE)
+    answers = models.ManyToManyField(Answer, blank=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        constraints = [
+            UniqueConstraint(
+                name='unique__form_user_submission',
+                fields=('form', 'user'),
+                # Ensure a user can submit a form only once (if required).
+            )
+        ]
+
+    def __str__(self):
+        return f"Submission by {self.user} for {self.form} on {self.submitted_at}"

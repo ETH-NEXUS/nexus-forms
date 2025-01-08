@@ -26,9 +26,9 @@ from registration import views
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include(router.urls)),
-    path('send-invite/', views.send_invite, name='send_invite'),
-    path('register/<uuid:token>/', views.register_with_invite, name='register_with_invite'),
+    path("api/v1/", include('registration.urls')),
 ]
+
 
 if settings.DEBUG:
 

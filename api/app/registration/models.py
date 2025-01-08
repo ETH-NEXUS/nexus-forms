@@ -24,5 +24,5 @@ class Invitation(models.Model):
         return timezone.now() > self.expires_at
 
     def __str__(self):
-        return f"Invitation for {self.email} to form {self.form.title}"
+        return f"{self.email} - \"{self.form.title}\" - {self.token}"
 

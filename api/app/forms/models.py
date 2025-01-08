@@ -3,6 +3,7 @@ from os.path import join
 from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import UniqueConstraint, Deferrable
+from django.utils.text import slugify
 from markdownfield.models import MarkdownField, RenderedMarkdownField
 from markdownfield.validators import VALIDATOR_NULL
 from simple_history.models import HistoricalRecords, HistoricForeignKey
@@ -114,6 +115,10 @@ class Form(models.Model):
     introduction_rendered = RenderedMarkdownField(null=True)
     questions = models.ManyToManyField(Question, through=FormQuestion, blank=True)
     history = HistoricalRecords()
+
+    def get_absolute_url(self):
+        form_slug = slugify(self.title).replace('-', '_')
+        return f"/{form_slug}/"
 
     def __str__(self):
         return f"{self.title}"

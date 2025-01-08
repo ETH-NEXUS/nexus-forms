@@ -14,6 +14,7 @@ from os import environ
 from pathlib import Path
 
 from corsheaders.defaults import default_headers
+from django.templatetags.static import static
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -139,6 +140,18 @@ TIME_ZONE = "Europe/Zurich"
 USE_I18N = True
 USE_L10N = True
 USE_TZ = True
+
+# UI configuration
+UNFOLD = {
+    # "SITE_TITLE": "Custom suffix in <title> tag",
+    "SITE_HEADER": "NEXUS Forms",
+    # "SITE_URL": "/",
+    # "SITE_ICON": {
+    #    "light": lambda request: static("icon-light.svg"),  # light mode
+    #    "dark": lambda request: static("icon-dark.svg"),  # dark mode
+    #},
+    # "SITE_LOGO": lambda request: static("logo.svg"),  # both modes, optimise for 32px height
+}
 
 
 # Static files (CSS, JavaScript, Images)

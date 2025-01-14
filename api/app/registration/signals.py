@@ -19,20 +19,13 @@ def send_invitation_email(sender, instance, created, **kwargs):
             user.set_unusable_password()  # The user won't have a password
             user.save()
 
-        # Generate the magic link
-        magic_link = f"{reverse('magic_link_login')}?token={instance.token}&email={instance.email}"
-
-        # Email content
         subject = "You're invited to fill out a form"
-        message = f"Click the link below to access the form:\n\n{magic_link}"
+        message = f"Click the link below to access the form:\n\n{instance.magic_link()}"
         from_email = "no-reply@example.com"
         recipient_list = [instance.email]
 
-        # Log the email content for debugging
-        logger.debug(
-            f"Sending email: \nSubject: {subject}\nMessage: {message}\nFrom: {from_email}\nTo: {recipient_list}")
+        logger.debug(f"Sending email: \nSubject: {subject}\nMessage: {message}\nFrom: {from_email}\nTo: {recipient_list}")
 
-        # Send the email
         send_mail(
             subject=subject,
             message=message,

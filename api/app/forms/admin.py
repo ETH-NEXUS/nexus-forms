@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Any
 
 from django import forms
@@ -99,7 +98,7 @@ class QuestionAdminInline(TabularInline):
 
 @admin.register(Form)
 class FormAdmin(SimpleHistoryAdmin, ModelAdmin):
-    list_display = ('title',)
+    list_display = ('slug', 'title')
     form = FormAdminForm
     inlines = (QuestionAdminInline,)
 

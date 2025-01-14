@@ -22,6 +22,7 @@ from drf_yasg import openapi
 from drf_yasg.views import get_schema_view
 from core import views
 from registration import views
+from forms import views
 
 urlpatterns = [
     path("admin/", admin.site.urls),

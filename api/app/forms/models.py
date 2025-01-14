@@ -111,14 +111,14 @@ class FormQuestion(models.Model):
 class Form(models.Model):
     related_name = 'forms'
     title = models.CharField(max_length=100)
+    slug = models.SlugField(max_length=100, unique=True)
     introduction = MarkdownField(null=True, rendered_field='introduction_rendered', validator=VALIDATOR_NULL)
     introduction_rendered = RenderedMarkdownField(null=True)
     questions = models.ManyToManyField(Question, through=FormQuestion, blank=True)
     history = HistoricalRecords()
 
     def get_absolute_url(self):
-        form_slug = slugify(self.title).replace('-', '_')
-        return f"/{form_slug}/"
+        return f"/{self.slug}/"
 
     def __str__(self):
         return f"{self.title}"

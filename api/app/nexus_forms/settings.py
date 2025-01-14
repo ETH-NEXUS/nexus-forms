@@ -206,7 +206,7 @@ FIXTURE_DIRS = []
 ALLOWED_HOSTS = environ.get("DJANGO_ALLOWED_HOSTS").split(",") if environ.get("DJANGO_ALLOWED_HOSTS") else []
 
 # CORS configuration
-CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOWED_ORIGINS = environ.get("DJANGO_CORS_ALLOWED_ORIGINS").split(",") if environ.get("DJANGO_CORS_ALLOWED_ORIGINS") else []
 CORS_ALLOW_HEADERS = default_headers + (
     "cache-control",

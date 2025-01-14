@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.urls import reverse
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 from datetime import timedelta
@@ -22,6 +23,10 @@ class Invitation(models.Model):
 
     def is_expired(self):
         return timezone.now() > self.expires_at
+
+    def magic_link(self):
+        return f"{reverse('magic_link_login')}?token={self.token}&email={self.email}"
+
 
     def __str__(self):
         return f"{self.email} - \"{self.form.title}\" - {self.token}"

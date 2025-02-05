@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import 'primeicons/primeicons.css'
+
 const coreStore = useCoreStore();
 const isDarkMode = useCookie('darkMode', { default: () => 'false' });
 

@@ -16,18 +16,23 @@ Including another URLconf
 """
 from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 from drf_auto_endpoint.router import router
 from drf_yasg import openapi
 from drf_yasg.views import get_schema_view
 from core import views
+from forms.views import FormRetrieveView, SubmissionCreateView
 from registration import views
 from forms import views
+from core.views import CurrentUserView, admin_protected_media
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include(router.urls)),
     path("api/v1/", include('registration.urls')),
+    path('api/v1/forms/slug/<slug:slug>/', FormRetrieveView.as_view(), name='form-detail'),
+    path('api/v1/submission/', SubmissionCreateView.as_view(), name='submission-create'),
+    path('api/v1/users/me/', CurrentUserView.as_view(), name='current-user'),
 ]
 
 
@@ -53,5 +58,14 @@ if settings.DEBUG:
             "api/v1/swagger/",
             schema_view.with_ui("swagger", cache_timeout=0),
             name="schema-swagger-ui",
+        ),
+    ]
+
+    urlpatterns += [
+        re_path(
+            r'^media/(?P<path>.*)$',
+            admin_protected_media,
+            {'document_root': settings.MEDIA_ROOT},
+            name='protected-media'
         ),
     ]

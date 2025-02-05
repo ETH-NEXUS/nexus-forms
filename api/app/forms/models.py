@@ -8,6 +8,7 @@ from markdownfield.models import MarkdownField, RenderedMarkdownField
 from markdownfield.validators import VALIDATOR_NULL
 from simple_history.models import HistoricalRecords, HistoricForeignKey
 
+
 def file_path(instance, filename):
     return join(instance.__class__.__name__, str(instance.id), filename)
 
@@ -31,7 +32,6 @@ class Question(models.Model):
     type = models.CharField(max_length=50, choices=QUESTION_TYPE_CHOICES)
     # For e.g. choices
     metadata = models.JSONField(default=dict, blank=True)
-    # description / hint help / text field
     history = HistoricalRecords()
 
     def __str__(self):
@@ -86,6 +86,7 @@ class FormQuestion(models.Model):
     form = HistoricForeignKey('Form', related_name=related_name, on_delete=models.RESTRICT)
     question = HistoricForeignKey(Question, related_name=related_name, on_delete=models.RESTRICT)
     position = models.PositiveSmallIntegerField()
+    required = models.BooleanField(default=True)
     history = HistoricalRecords()
 
     class Meta:
@@ -109,36 +110,50 @@ class FormQuestion(models.Model):
         return f"{self.form} <=> {self.question}"
 
 class Form(models.Model):
-    related_name = 'forms'
     title = models.CharField(max_length=100)
-    slug = models.SlugField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=100, unique=True, blank=True, null=True)
     introduction = MarkdownField(null=True, rendered_field='introduction_rendered', validator=VALIDATOR_NULL)
     introduction_rendered = RenderedMarkdownField(null=True)
-    questions = models.ManyToManyField(Question, through=FormQuestion, blank=True)
+    questions = models.ManyToManyField('Question', through='FormQuestion', blank=True)
     history = HistoricalRecords()
+
+    def save(self, *args, **kwargs):
+        # If no slug is provided, set it to the instance's ID after it is first saved.
+        if not self.slug:
+            super().save(*args, **kwargs)  # Save first to get the ID
+            self.slug = str(self.id)
+            self.save(update_fields=['slug'])  # Update the slug field
+
+        super().save(*args, **kwargs)
 
     def get_absolute_url(self):
         return f"/{self.slug}/"
 
     def __str__(self):
-        return f"{self.title}"
+        return self.title
 
 class Submission(models.Model):
-    related_name = 'submissions'
-    form = HistoricForeignKey(Form, related_name=related_name, on_delete=models.RESTRICT)
-    user = HistoricForeignKey(User, related_name=related_name, on_delete=models.CASCADE)
-    answers = models.ManyToManyField(Answer, blank=True)
+    form = HistoricForeignKey('Form', related_name='submissions', on_delete=models.RESTRICT)
+    user = HistoricForeignKey(User, related_name='submissions', on_delete=models.CASCADE)
+    # Use a lazy reference to the Invitation model
+    invitation = models.OneToOneField(
+        'registration.Invitation',  # Use a string instead of importing Invitation directly
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='submission'
+    )
+    answers = models.ManyToManyField('Answer', blank=True)
     submitted_at = models.DateTimeField(auto_now_add=True)
     history = HistoricalRecords()
+
+    def __str__(self):
+        return f"Submission by {self.user} for {self.form} on {self.submitted_at}"
 
     class Meta:
         constraints = [
             UniqueConstraint(
-                name='unique__form_user_submission',
-                fields=('form', 'user'),
-                # Ensure a user can submit a form only once (if required).
+                name='unique__invitation_submission',
+                fields=['invitation'],
             )
         ]
-
-    def __str__(self):
-        return f"Submission by {self.user} for {self.form} on {self.submitted_at}"

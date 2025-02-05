@@ -51,6 +51,7 @@ class AnswerAnswerAttachmentAdminInline(TabularInline):
 @admin.register(Answer)
 class AnswerAdmin(SimpleHistoryAdmin, ModelAdmin):
     list_display = ('id', 'question', 'value')
+    search_fields = ('value', 'question__label')
     inlines = (AnswerAnswerAttachmentAdminInline,)
 
 @admin.register(AnswerAttachment)
@@ -105,8 +106,34 @@ class FormAdmin(SimpleHistoryAdmin, ModelAdmin):
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
 
+class AnswerInline(TabularInline):
+    """ Inline to display Answers inside a Submission """
+    model = Submission.answers.through  # ManyToMany relationship
+    extra = 0
+    autocomplete_fields = ['answer']  # Enable autocomplete for large datasets
+
+    def get_readonly_fields(self, request, obj=None):
+        """ Make answers readonly to avoid unintended edits from SubmissionAdmin """
+        return ['get_question', 'answer_value']
+
+    def get_question(self, obj):
+        """ Display the related question for each answer """
+        return obj.answer.question.label_rendered  # Rendered Markdown label
+    get_question.short_description = 'Question'
+
+    def answer_value(self, obj):
+        """ Show the actual answer value """
+        return obj.answer.value
+    answer_value.short_description = 'Answer'
+
 @admin.register(Submission)
 class SubmissionAdmin(ModelAdmin):
     list_display = ('id', 'form', 'user', 'submitted_at')
     list_filter = ('form', 'submitted_at')
     search_fields = ('user__username', 'form__title')
+    inlines = [AnswerInline]
+    exclude = ('answers',)
+
+    def get_readonly_fields(self, request, obj=None):
+        """ Make fields readonly in Submission to prevent accidental edits """
+        return ['form', 'user', 'submitted_at']

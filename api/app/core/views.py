@@ -1,9 +1,9 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
-from django.conf import settings
 from django.http import HttpResponseForbidden
 from django.views.static import serve
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 
 class CurrentUserView(APIView):
     permission_classes = [IsAuthenticated]

@@ -1,12 +1,7 @@
 <template>
   <form @submit.prevent="onSubmit">
     <div v-for="(field, key) in fields" :key="key" class="mb-4">
-      <DynamicFormField
-        :name="key"
-        :field="field"
-        v-model="formValues[key]"
-        :error="errors[key]"
-      />
+      <DynamicFormField :name="key" :field="field" v-model="formValues[key]" :error="errors[key]" />
     </div>
 
     <slot name="submit">
@@ -21,8 +16,8 @@ import { reactive, ref } from 'vue';
 const props = defineProps({
   fields: {
     type: Object,
-    required: true
-  }
+    required: true,
+  },
 });
 const emit = defineEmits(['submit']);
 

@@ -1,10 +1,11 @@
 import json
+from abc import ABC
 
 from rest_framework import serializers
 
 from registration.models import Invitation
 from .models import Form, Question, FormQuestion, Answer, Submission, AnswerAttachment
-from abc import ABC
+
 
 class CustomFormQuestionListSerializer(serializers.ListSerializer, ABC):
     def to_representation(self, data):
@@ -14,16 +15,18 @@ class CustomFormQuestionListSerializer(serializers.ListSerializer, ABC):
             child_rep = self.child.to_representation(item)
             # Merge the nested question dict with the required property
             # This way, all keys from 'question' and 'required' become top-level keys.
-            merged = {**child_rep.get('question', {}), 'required': child_rep.get('required')}
+            merged = {**child_rep.get('question', {}), 'required': child_rep.get('required'), 'position': child_rep.get('position')}
             result.append(merged)
         return result
+
 
 class FormQuestionSerializer(serializers.ModelSerializer):
     class Meta:
         model = FormQuestion
-        fields = ('question', 'required')
+        fields = ('question', 'required', 'position')
         depth = 2
         list_serializer_class = CustomFormQuestionListSerializer
+
 
 class FormSerializer(serializers.ModelSerializer):
     questions = FormQuestionSerializer(source='form_questions', many=True)
@@ -34,11 +37,14 @@ class FormSerializer(serializers.ModelSerializer):
         depth = 1
         ref_name = "UniqueFormSerializer"  # Add a unique ref_name here
 
+
 class AnswerAttachmentSerializer(serializers.ModelSerializer):
     """Serializer for handling file uploads."""
+
     class Meta:
         model = AnswerAttachment
         fields = ('id', 'answer', 'type', 'value')
+
 
 class AnswerSerializer(serializers.ModelSerializer):
     """Serializer for answers, including file attachments."""
@@ -58,7 +64,6 @@ class AnswerSerializer(serializers.ModelSerializer):
 
 
 class SubmissionSerializer(serializers.ModelSerializer):
-    # Instead of ListField, expect answers as a raw JSON string.
     answers = serializers.CharField(write_only=True)
     invitation = serializers.PrimaryKeyRelatedField(
         queryset=Invitation.objects.all(), required=False
@@ -95,18 +100,38 @@ class SubmissionSerializer(serializers.ModelSerializer):
             if question_id is None or value is None:
                 raise serializers.ValidationError({"answers": f"Answer at index {i} must include 'question' and 'value'."})
 
-            answer = Answer.objects.create(question_id=question_id, value=value)
+            # Fetch the question
+            try:
+                question = Question.objects.get(id=question_id)
+            except Question.DoesNotExist:
+                raise serializers.ValidationError({"answers": f"Question with ID {question_id} does not exist."})
+
+            # Create the answer
+            answer = Answer.objects.create(question=question, value=value)
             submission.answers.add(answer)
 
             # Process file uploads for this answer
             file_field_name = f'files.{question_id}'
             if request.FILES:
                 for file in request.FILES.getlist(file_field_name):
-                    content_type = file.content_type  # e.g. "image/png"
-                    # Map the MIME type to the one-character code
-                    type_code = AnswerAttachment.TYPE_CHOICES_VALUE_TO_KEY.get(content_type)
+                    file_mime_type = file.content_type  # e.g. "image/png"
+
+                    # Validate against allowed file types if the question is of type 'file'
+                    if question.type == 'file':
+                        allowed_types = question.allowed_file_types  # List of allowed MIME types
+                        if allowed_types and file_mime_type not in allowed_types:
+                            raise serializers.ValidationError({
+                                "answers": f"File type {file_mime_type} is not allowed for question ID {question_id}."
+                            })
+
+                    # Map MIME type to the one-character code
+                    type_code = AnswerAttachment.TYPE_CHOICES_VALUE_TO_KEY.get(file_mime_type)
                     if not type_code:
-                        type_code = 't'  # or handle it differently (e.g., raise an error)
+                        raise serializers.ValidationError({
+                            "answers": f"Unsupported file type {file_mime_type} for question ID {question_id}."
+                        })
+
+                    # Save the attachment
                     AnswerAttachment.objects.create(
                         answer=answer,
                         value=file,
@@ -114,4 +139,3 @@ class SubmissionSerializer(serializers.ModelSerializer):
                     )
 
         return submission
-

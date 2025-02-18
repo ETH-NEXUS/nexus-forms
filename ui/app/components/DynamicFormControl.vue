@@ -3,6 +3,7 @@
     :is="asComponent"
     v-model="modelValue"
     v-bind="restProps"
+    :field-data="fieldData"
   />
 </template>
 
@@ -21,6 +22,10 @@ const props = defineProps({
   modelValue: {
     type: [String, Number, Array, Object],
     default: ''
+  },
+  fieldData: {
+    type: Object,
+    required: false
   }
 })
 const emit = defineEmits(['update:modelValue'])

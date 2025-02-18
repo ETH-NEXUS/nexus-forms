@@ -2,8 +2,9 @@ from typing import Any
 
 from django import forms
 from django.contrib import admin
-from simple_history.admin import SimpleHistoryAdmin
 from django.contrib.admin import widgets as admin_widgets
+from django.templatetags.static import static
+from simple_history.admin import SimpleHistoryAdmin
 from unfold.admin import ModelAdmin, TabularInline
 
 from .models import (
@@ -17,9 +18,55 @@ from .models import (
 )
 
 
+class CustomAdminMixin:
+    """Mixin to inject custom CSS and JS into the admin panel."""
+
+    class Media:
+        css = {
+            "all": (static("admin/css/custom.css"),)
+        }
+        js = (static("admin/js/custom.js"),)
+
+
+# Define the available file type choices
+FILE_TYPE_CHOICES = [
+    ("text/plain", "Text (TXT)"),
+    ("application/pdf", "PDF Document"),
+    ("image/jpeg", "JPEG Image"),
+    ("image/png", "PNG Image"),
+    ("image/gif", "GIF Image"),
+    ("image/svg+xml", "SVG Image"),
+    ("video/mp4", "MP4 Video"),
+    ("application/x-ssh-key", "SSH Public Key"),
+]
+
+
+class QuestionAdminForm(forms.ModelForm):
+    allowed_file_types = forms.MultipleChoiceField(
+        choices=FILE_TYPE_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Select allowed file types if this question is of type 'file'."
+    )
+
+    class Meta:
+        model = Question
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and isinstance(self.instance.allowed_file_types, list):
+            self.fields['allowed_file_types'].initial = self.instance.allowed_file_types
+
+    def clean_allowed_file_types(self):
+        """Ensure that allowed_file_types is stored as a list."""
+        return self.cleaned_data.get('allowed_file_types', [])
+
+
 @admin.register(Question)
-class QuestionAdmin(SimpleHistoryAdmin,ModelAdmin):
-    list_display = ('edit', 'rendered_label', 'rendered_description', 'type', 'metadata')
+class QuestionAdmin(SimpleHistoryAdmin, admin.ModelAdmin, CustomAdminMixin):
+    form = QuestionAdminForm
+    list_display = ('edit', 'rendered_label', 'rendered_description', 'type', 'metadata', 'allowed_file_types_display')
     search_fields = ('label', 'description')
 
     def edit(self, obj):
@@ -27,16 +74,20 @@ class QuestionAdmin(SimpleHistoryAdmin,ModelAdmin):
 
     def rendered_label(self, obj):
         return '<div>%s<div>' % obj.label_rendered
+
     rendered_label.short_description = 'Label'
 
     def rendered_description(self, obj):
         return '<div>%s<div>' % obj.description_rendered
+
     rendered_description.short_description = 'Description'
 
-    class Meta:
-        help_texts = {
-            'metadata': 'this is supportive'
-        }
+    def allowed_file_types_display(self, obj):
+        """Display allowed file types in list view."""
+        return ', '.join(obj.allowed_file_types) if obj.allowed_file_types else "None"
+
+    allowed_file_types_display.short_description = "Allowed File Types"
+
 
 class AnswerAnswerAttachmentAdminInline(TabularInline):
     model = AnswerAttachment
@@ -48,16 +99,19 @@ class AnswerAnswerAttachmentAdminInline(TabularInline):
     def has_change_permission(self, request, obj):
         return False
 
+
 @admin.register(Answer)
 class AnswerAdmin(SimpleHistoryAdmin, ModelAdmin):
     list_display = ('id', 'question', 'value')
     search_fields = ('value', 'question__label')
     inlines = (AnswerAnswerAttachmentAdminInline,)
 
+
 @admin.register(AnswerAttachment)
 class AnswerAttachmentAdmin(ModelAdmin):
     list_display = ('id', 'answer', 'type', 'value')
     search_fields = ('answer__value',)
+
 
 @admin.register(Image)
 class ImageAdmin(ModelAdmin):
@@ -65,17 +119,21 @@ class ImageAdmin(ModelAdmin):
 
     def get_url(self, obj):
         return obj.image.url
+
     get_url.short_description = 'url'
 
     def get_img(self, obj):
         return f"<img height='100' src='{self.get_url(obj)}'>"
+
     get_img.short_description = 'Image'
     get_img.allow_tags = True
+
 
 @admin.register(FormQuestion)
 class FormQuestionAdmin(ModelAdmin):
     list_display = ('id', 'form', 'question', 'position')
     list_filter = ('form',)
+
 
 class FormAdminForm(forms.ModelForm):
     def __init__(self, *args: Any, instance=None, **kwargs: Any) -> None:
@@ -91,20 +149,23 @@ class FormAdminForm(forms.ModelForm):
         exclude = ()
         is_new_instance = True
 
+
 class QuestionAdminInline(TabularInline):
     model = Form.questions.through
     ordering = ('position',)
     autocomplete_fields = ('question',)
     extra = 0
 
+
 @admin.register(Form)
-class FormAdmin(SimpleHistoryAdmin, ModelAdmin):
+class FormAdmin(SimpleHistoryAdmin, ModelAdmin, CustomAdminMixin):
     list_display = ('slug', 'title')
     form = FormAdminForm
     inlines = (QuestionAdminInline,)
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
+
 
 class AnswerInline(TabularInline):
     """ Inline to display Answers inside a Submission """
@@ -119,12 +180,15 @@ class AnswerInline(TabularInline):
     def get_question(self, obj):
         """ Display the related question for each answer """
         return obj.answer.question.label_rendered  # Rendered Markdown label
+
     get_question.short_description = 'Question'
 
     def answer_value(self, obj):
         """ Show the actual answer value """
         return obj.answer.value
+
     answer_value.short_description = 'Answer'
+
 
 @admin.register(Submission)
 class SubmissionAdmin(ModelAdmin):

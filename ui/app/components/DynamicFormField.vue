@@ -8,6 +8,7 @@
       :as="field.as"
       v-model="modelValue"
       v-bind="controlProps"
+      :field-data="field"
     />
 
     <DynamicFormMessage :errors="error" />

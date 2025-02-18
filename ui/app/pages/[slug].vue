@@ -75,6 +75,7 @@ onMounted(async () => {
           required: question.required,
           defaultValue: (question.type === 'multiple_select' || question.type === 'file') ? [] : '',
           as: mapControlType(question),
+          allowedFileTypes: question.allowed_file_types,
           fluid: true,
           schema: createSchema(question)
         }

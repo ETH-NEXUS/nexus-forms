@@ -1,9 +1,9 @@
+import mimetypes
 from os.path import join
 
 from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import UniqueConstraint, Deferrable
-from django.utils.text import slugify
 from markdownfield.models import MarkdownField, RenderedMarkdownField
 from markdownfield.validators import VALIDATOR_NULL
 from simple_history.models import HistoricalRecords, HistoricForeignKey
@@ -11,6 +11,7 @@ from simple_history.models import HistoricalRecords, HistoricForeignKey
 
 def file_path(instance, filename):
     return join(instance.__class__.__name__, str(instance.id), filename)
+
 
 class Question(models.Model):
     QUESTION_TYPE_CHOICES = (
@@ -30,17 +31,23 @@ class Question(models.Model):
                                 validator=VALIDATOR_NULL)
     description_rendered = RenderedMarkdownField()
     type = models.CharField(max_length=50, choices=QUESTION_TYPE_CHOICES)
-    # For e.g. choices
+
+    # New field for allowed file types
+    allowed_file_types = models.JSONField(default=list, blank=True)
+
     metadata = models.JSONField(default=dict, blank=True)
     history = HistoricalRecords()
 
     def __str__(self):
         ret = self.label
-        if self.type in ['float', 'single_select', 'multiple_select']:
+        if self.type == 'file':
+            ret += f" ({self.type}: Allowed types: {', '.join(self.allowed_file_types)})"
+        elif self.type in ['float', 'single_select', 'multiple_select']:
             ret += f" ({self.type}: {self.metadata})"
         else:
             ret += f" ({self.type})"
         return ret
+
 
 class Answer(models.Model):
     related_name = 'answers'
@@ -48,9 +55,11 @@ class Answer(models.Model):
     value = models.JSONField()
     history = HistoricalRecords()
 
+
 class AnswerAttachment(models.Model):
     related_name = 'answer_attachments'
     answer = HistoricForeignKey(Answer, related_name=related_name, on_delete=models.PROTECT)
+
     TYPE_CHOICES = (
         ('t', 'text/plain'),
         ('p', 'application/pdf'),
@@ -59,15 +68,25 @@ class AnswerAttachment(models.Model):
         ('g', 'image/gif'),
         ('s', 'image/svg+xml'),
         ('v', 'video/mp4'),
+        ('u', 'application/x-ssh-key'),
     )
+    mimetypes.add_type("application/x-ssh-key", ".pub")
+
     TYPE_CHOICES_KEY_TO_VALUE = dict(TYPE_CHOICES)
-    TYPE_CHOICES_VALUE_TO_KEY = dict((t[::-1] for t in TYPE_CHOICES))
+    TYPE_CHOICES_VALUE_TO_KEY = {v: k for k, v in TYPE_CHOICES}
+
     type = models.CharField(max_length=1, choices=TYPE_CHOICES)
     value = models.FileField(upload_to=file_path)
     history = HistoricalRecords()
 
-    # Overriding the function allows to use 'instance.id' in the 'file_path' function.
     def save(self, *args, **kwargs):
+        # Check if file type is allowed for the related question
+        allowed_types = self.answer.question.allowed_file_types
+        file_mime_type, _ = mimetypes.guess_type(self.value.name)
+
+        if allowed_types and file_mime_type not in allowed_types:
+            raise ValueError(f"File type {file_mime_type} is not allowed for this question.")
+
         if self.pk is None:
             tmp = self.value
             self.value = None
@@ -77,9 +96,11 @@ class AnswerAttachment(models.Model):
         else:
             super(AnswerAttachment, self).save(*args, **kwargs)
 
+
 class Image(models.Model):
     name = models.CharField(max_length=100)
     image = models.ImageField(upload_to='images')
+
 
 class FormQuestion(models.Model):
     related_name = 'form_questions'
@@ -109,6 +130,7 @@ class FormQuestion(models.Model):
     def __str__(self):
         return f"{self.form} <=> {self.question}"
 
+
 class Form(models.Model):
     title = models.CharField(max_length=100)
     slug = models.SlugField(max_length=100, unique=True, blank=True, null=True)
@@ -131,6 +153,7 @@ class Form(models.Model):
 
     def __str__(self):
         return self.title
+
 
 class Submission(models.Model):
     form = HistoricForeignKey('Form', related_name='submissions', on_delete=models.RESTRICT)

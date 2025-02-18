@@ -14,6 +14,9 @@ export default defineNuxtConfig({
       '/static': 'http://api:5000/static',
     },
   },
+  routeRules: {
+    '/': { redirect: '/admin/' },
+  },
   runtimeConfig: {
     public: {
       baseURL: process.env.API_URL || '',

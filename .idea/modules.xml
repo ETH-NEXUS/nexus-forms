@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/oncomachine.iml" filepath="$PROJECT_DIR$/.idea/oncomachine.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/nexus-forms.iml" filepath="$PROJECT_DIR$/.idea/nexus-forms.iml" />
     </modules>
   </component>
 </project>

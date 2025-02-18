@@ -14,11 +14,9 @@ from os import environ
 from pathlib import Path
 
 from corsheaders.defaults import default_headers
-from django.templatetags.static import static
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -82,7 +80,7 @@ ROOT_URLCONF = "nexus_forms.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        'DIRS': [BASE_DIR / "nexus_forms/templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -97,7 +95,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "nexus_forms.wsgi.application"
 
-
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
@@ -111,7 +108,6 @@ DATABASES = {
         "PASSWORD": environ.get("POSTGRES_PASSWORD"),
     }
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
@@ -131,7 +127,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
 
@@ -149,10 +144,9 @@ UNFOLD = {
     # "SITE_ICON": {
     #    "light": lambda request: static("icon-light.svg"),  # light mode
     #    "dark": lambda request: static("icon-dark.svg"),  # dark mode
-    #},
+    # },
     # "SITE_LOGO": lambda request: static("logo.svg"),  # both modes, optimise for 32px height
 }
-
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.2/howto/static-files/

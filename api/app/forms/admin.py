@@ -11,8 +11,6 @@ from .models import (
     Question,
     Answer,
     AnswerAttachment,
-    Image,
-    FormQuestion,
     Form,
     Submission
 )
@@ -88,6 +86,10 @@ class QuestionAdmin(SimpleHistoryAdmin, admin.ModelAdmin, CustomAdminMixin):
 
     allowed_file_types_display.short_description = "Allowed File Types"
 
+    def get_model_perms(self, request):
+        """ Hide this model from the admin menu. """
+        return {}
+
 
 class AnswerAnswerAttachmentAdminInline(TabularInline):
     model = AnswerAttachment
@@ -106,14 +108,21 @@ class AnswerAdmin(SimpleHistoryAdmin, ModelAdmin):
     search_fields = ('value', 'question__label')
     inlines = (AnswerAnswerAttachmentAdminInline,)
 
+    def get_model_perms(self, request):
+        """ Hide this model from the admin menu. """
+        return {}
+
 
 @admin.register(AnswerAttachment)
 class AnswerAttachmentAdmin(ModelAdmin):
     list_display = ('id', 'answer', 'type', 'value')
     search_fields = ('answer__value',)
 
+    def get_model_perms(self, request):
+        """ Hide this model from the admin menu. """
+        return {}
 
-@admin.register(Image)
+
 class ImageAdmin(ModelAdmin):
     list_display = ('name', 'get_img', 'get_url')
 
@@ -129,7 +138,6 @@ class ImageAdmin(ModelAdmin):
     get_img.allow_tags = True
 
 
-@admin.register(FormQuestion)
 class FormQuestionAdmin(ModelAdmin):
     list_display = ('id', 'form', 'question', 'position')
     list_filter = ('form',)

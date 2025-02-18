@@ -5,7 +5,7 @@
       Allowed extensions:
       {{
         fieldData?.allowedFileTypes
-          ?.map((type) => {
+          ?.map((type: string) => {
             if (type === 'application/x-ssh-key') return '.pub';
             return '.' + type.split('/')[1];
           })

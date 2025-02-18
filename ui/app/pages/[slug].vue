@@ -1,21 +1,21 @@
-<script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { z } from 'zod'
-import { useFormStore } from '~/stores/form'  // adjust the path if needed
-import { useToast } from 'primevue/usetoast'  // adjust according to your toast implementation
+<script lang="ts" setup>
+import { onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { z } from 'zod';
+import { useFormStore } from '~/stores/form';
+import { useToast } from 'primevue/usetoast';
 
-const formStore = useFormStore()
-const route = useRoute()
-const router = useRouter()
-const toast = useToast()
+const formStore = useFormStore();
+const route = useRoute();
+const router = useRouter();
+const toast = useToast();
 
-const slug = route.params.slug
-const loading = ref(false)
-const submissionSuccess = ref(false)
-const loadError = ref<string | null>(null) // Variable to store loading errors
+const slug = route.params.slug;
+const loading = ref(false);
+const submissionSuccess = ref(false);
+const loadError = ref<string | null>(null);
 
-const fields = reactive<Record<string, any>>({})
+const fields = reactive<Record<string, any>>({});
 
 // Helper: Create a basic Zod schema based on question type and required flag.
 const createSchema = (question: any) => {
@@ -23,48 +23,48 @@ const createSchema = (question: any) => {
     switch (question.type) {
       case 'string':
       case 'single_select':
-        return z.string().min(1, { message: 'This field is required.' })
+        return z.string().min(1, { message: 'This field is required.' });
       case 'multiple_select':
-        return z.array(z.string()).min(1, { message: 'Please select at least one option.' })
+        return z.array(z.string()).min(1, { message: 'Please select at least one option.' });
       case 'file':
-        return z.array(z.any()).min(1, { message: 'Please upload a file.' })
+        return z.array(z.any()).min(1, { message: 'Please upload a file.' });
       default:
-        return z.any()
+        return z.any();
     }
   } else {
     switch (question.type) {
       case 'string':
       case 'single_select':
-        return z.string().optional()
+        return z.string().optional();
       case 'multiple_select':
-        return z.array(z.string()).optional()
+        return z.array(z.string()).optional();
       case 'file':
-        return z.array(z.any()).optional()
+        return z.array(z.any()).optional();
       default:
-        return z.any()
+        return z.any();
     }
   }
-}
+};
 
 // Helper: Map question type to a control type for the dynamic form.
 const mapControlType = (question: any) => {
   switch (question.type) {
     case 'string':
-      return 'InputText'
+      return 'InputText';
     case 'single_select':
-      return 'Select'
+      return 'Select';
     case 'multiple_select':
-      return 'CheckboxGroup'
+      return 'CheckboxGroup';
     case 'file':
-      return 'DynamicFileUpload'
+      return 'DynamicFileUpload';
     default:
-      return 'InputText'
+      return 'InputText';
   }
-}
+};
 
 onMounted(async () => {
   try {
-    await formStore.fetchForm(slug)
+    await formStore.fetchForm(slug);
 
     if (formStore.form?.questions) {
       formStore.form.questions.forEach((question: any) => {
@@ -73,19 +73,20 @@ onMounted(async () => {
           label: question.label_rendered, // HTML for the label
           description: question.description_rendered, // HTML for the description
           required: question.required,
-          defaultValue: (question.type === 'multiple_select' || question.type === 'file') ? [] : '',
+          position: question.position,
+          defaultValue: question.type === 'multiple_select' || question.type === 'file' ? [] : '',
           as: mapControlType(question),
           allowedFileTypes: question.allowed_file_types,
           fluid: true,
-          schema: createSchema(question)
-        }
+          schema: createSchema(question),
+        };
         if (question.metadata?.options) {
-          fieldDef.options = question.metadata.options
-          fieldDef.optionLabel = 'label'
-          fieldDef.optionValue = 'value'
+          fieldDef.options = question.metadata.options;
+          fieldDef.optionLabel = 'label';
+          fieldDef.optionValue = 'value';
         }
-        fields[question.id] = fieldDef
-      })
+        fields[question.position] = fieldDef;
+      });
     }
   } catch (error: any) {
     loadError.value = error.message || 'An error occurred while loading the form.';
@@ -93,7 +94,7 @@ onMounted(async () => {
   }
 });
 
-const onFormSubmit = async ({ valid, values }: { valid: boolean, values: Record<string, any> }) => {
+const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<string, any> }) => {
   if (valid) {
     loading.value = true;
     try {
@@ -113,39 +114,35 @@ const onFormSubmit = async ({ valid, values }: { valid: boolean, values: Record<
 
 <template>
   <UserHeader />
-  <div class="max-w-2xl mx-auto my-5 p-6 bg-white shadow-md rounded-lg">
+  <div class="mx-auto my-5 max-w-2xl rounded-lg bg-white p-6 shadow-md">
     <Toast />
 
     <!-- Show an error message if the form could not be loaded -->
-    <div v-if="loadError" class="p-4 bg-red-100 text-red-800 rounded mb-4">
+    <div v-if="loadError" class="mb-4 rounded bg-red-100 p-4 text-red-800">
       {{ loadError }}
     </div>
 
     <!-- Otherwise, display the form content -->
     <div v-else>
       <div v-if="formStore.form" class="mb-5">
-        <h1 class="text-2xl font-bold text-gray-800 mb-4">{{ formStore.form.title }}</h1>
+        <h1 class="mb-4 text-2xl font-bold text-gray-800">{{ formStore.form.title }}</h1>
         <div
           v-if="formStore.form.introduction"
+          class="mb-6 text-gray-600"
           v-html="formStore.form.introduction_rendered"
-          class="text-gray-600 mb-6"
         ></div>
-        <span class="text-gray-600 text-sm"><span class="text-red-500 ml-1">*</span> = Required fields</span>
+        <span class="text-sm text-gray-600"><span class="ml-1 text-red-500">*</span> = Required fields</span>
       </div>
 
       <!-- Show a success message if the submission was successful -->
-      <div v-if="submissionSuccess" class="p-4 bg-green-100 text-green-800 rounded">
+      <div v-if="submissionSuccess" class="rounded bg-green-100 p-4 text-green-800">
         Your submission was successful!
       </div>
 
       <!-- Only show the dynamic form if there’s no submission success -->
-      <DynamicForm
-        v-if="!submissionSuccess && Object.keys(fields).length"
-        :fields="fields"
-        @submit="onFormSubmit"
-      >
+      <DynamicForm v-if="!submissionSuccess && Object.keys(fields).length" :fields="fields" @submit="onFormSubmit">
         <template #submit>
-          <DynamicFormSubmit :loading="loading" label="Submit" class="mt-6" />
+          <DynamicFormSubmit :loading="loading" class="mt-6" label="Submit" />
         </template>
       </DynamicForm>
     </div>

@@ -3,6 +3,7 @@ from typing import Any
 from django import forms
 from django.contrib import admin
 from django.contrib.admin import widgets as admin_widgets
+from django.utils.safestring import mark_safe
 from django.templatetags.static import static
 from simple_history.admin import SimpleHistoryAdmin
 from unfold.admin import ModelAdmin, TabularInline
@@ -179,6 +180,8 @@ class AnswerInline(TabularInline):
     """ Inline to display Answers inside a Submission """
     model = Submission.answers.through  # ManyToMany relationship
     extra = 0
+    can_delete = False 
+    fields = ['get_question', 'answer_value']  # Only show question and answer value
     autocomplete_fields = ['answer']  # Enable autocomplete for large datasets
 
     def get_readonly_fields(self, request, obj=None):
@@ -187,15 +190,26 @@ class AnswerInline(TabularInline):
 
     def get_question(self, obj):
         """ Display the related question for each answer """
-        return obj.answer.question.label_rendered  # Rendered Markdown label
+        return obj.answer.question.label
 
     get_question.short_description = 'Question'
 
     def answer_value(self, obj):
-        """ Show the actual answer value """
-        return obj.answer.value
+        """ Show the actual answer value or file link """
+        answer = obj.answer
+        if answer.question.type == 'file':
+            attachments = answer.answer_attachments.all()
+            if attachments:
+                links = [f'<a href="{att.value.url}" target="_blank">{att.value.name}</a>' for att in attachments]
+                return mark_safe('<br>'.join(links))
+        return answer.value
 
     answer_value.short_description = 'Answer'
+    answer_value.allow_tags = True
+
+    def has_change_permission(self, request, obj=None):
+        """ Disable editing of answer objects """
+        return False
 
 
 @admin.register(Submission)
@@ -208,4 +222,4 @@ class SubmissionAdmin(ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         """ Make fields readonly in Submission to prevent accidental edits """
-        return ['form', 'user', 'submitted_at']
+        return ['form', 'user', 'invitation', 'submitted_at']

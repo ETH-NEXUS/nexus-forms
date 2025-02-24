@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { useFormStore } from '~/stores/form';
 import { useToast } from 'primevue/usetoast';
 
+const coreStore = useCoreStore();
 const formStore = useFormStore();
 const route = useRoute();
 const router = useRouter();
@@ -85,7 +86,7 @@ onMounted(async () => {
           fieldDef.optionLabel = 'label';
           fieldDef.optionValue = 'value';
         }
-        fields[question.position] = fieldDef;
+        fields[question.id] = fieldDef;
       });
     }
   } catch (error: any) {
@@ -114,7 +115,10 @@ const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<
 
 <template>
   <UserHeader />
-  <div class="mx-auto my-5 max-w-2xl rounded-lg bg-white p-6 shadow-md">
+  <div v-if="!coreStore.user" class="mx-auto my-5 max-w-2xl rounded-lg bg-white p-6 text-center shadow-md">
+    <p class="text-lg text-red-600">Please use the invite link to access this form</p>
+  </div>
+  <div v-else class="mx-auto my-5 max-w-2xl rounded-lg bg-white p-6 shadow-md">
     <Toast />
 
     <!-- Show an error message if the form could not be loaded -->

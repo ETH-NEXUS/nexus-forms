@@ -1,7 +1,6 @@
 <template>
   <form @submit.prevent="onSubmit">
     <div v-for="[key, field] in sortedFields" :key="key" class="mb-9">
-      {{ field.position }}
       <DynamicFormField :name="key" :field="field" v-model="formValues[key]" :error="errors[key]" />
     </div>
 

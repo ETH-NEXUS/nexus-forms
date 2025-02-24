@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from unfold.admin import ModelAdmin
+import os
 
 from .models import Invitation
 
@@ -18,7 +19,7 @@ class InvitationAdmin(ModelAdmin):
 
     def magic_link_display(self, obj):
         if obj:
-            link = obj.magic_link()
+            link = os.getenv('API_URL') + obj.magic_link()
             return format_html(
                 '''
                 <div class="flex flex-col items-center">

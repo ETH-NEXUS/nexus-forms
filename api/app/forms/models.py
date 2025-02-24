@@ -115,13 +115,7 @@ class FormQuestion(models.Model):
         constraints = [UniqueConstraint(
             name='unique__question',
             fields=('form_id', 'question_id'),
-        ),
-            UniqueConstraint(
-                name='unique__question_position',
-                fields=('form_id', 'position'),
-                # Allows switching positions easily.
-                deferrable=Deferrable.DEFERRED,
-            )]
+        )]
 
     def validate_unique(self, exclude=None):
         # Let the database handle it because it is superior (can do it in a DEFERRED mode).

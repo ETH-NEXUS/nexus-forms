@@ -1,6 +1,7 @@
 <template>
   <form @submit.prevent="onSubmit">
-    <div v-for="(field, key) in fields" :key="key" class="mb-9">
+    <div v-for="[key, field] in sortedFields" :key="key" class="mb-9">
+      {{ field.position }}
       <DynamicFormField :name="key" :field="field" v-model="formValues[key]" :error="errors[key]" />
     </div>
 
@@ -11,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { reactive, ref, computed } from 'vue';
 
 const props = defineProps({
   fields: {
@@ -24,6 +25,10 @@ const emit = defineEmits(['submit']);
 const formValues = reactive<Record<string, any>>({});
 const errors = reactive<Record<string, any>>({});
 const loading = ref(false);
+
+const sortedFields = computed(() => {
+  return Object.entries(props.fields).sort((a, b) => a[1].position - b[1].position);
+});
 
 for (const key in props.fields) {
   formValues[key] = props.fields[key].defaultValue;

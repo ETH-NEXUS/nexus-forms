@@ -169,3 +169,5 @@ Pipfile
 .DS_Store
 
 pythonenv
+
+!api/app/forms/static

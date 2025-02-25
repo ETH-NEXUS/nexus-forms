@@ -1,0 +1,32 @@
+/* Let CodeMirror inherit text and background colors */
+.CodeMirror.cm-s-easymde,
+.CodeMirror.cm-s-easymde pre {
+    color: inherit !important;
+    background-color: inherit !important;
+}
+
+/* Light theme */
+body:not(.dark-mode) .CodeMirror.cm-s-easymde,
+body:not(.dark-mode) .CodeMirror.cm-s-easymde pre {
+    color: #000;
+    background-color: #fff;
+}
+
+/* Dark theme */
+body.dark-mode .CodeMirror.cm-s-easymde,
+body.dark-mode .CodeMirror.cm-s-easymde pre {
+    color: #fff;
+    background-color: #333;
+}
+
+html.dark .CodeMirror-cursor {
+    border-left: 1px solid #fff !important;
+}
+
+html:not(.dark) .CodeMirror-cursor {
+    border-left: 1px solid #000 !important;
+}
+
+.cm-s-easymde, .editor-toolbar {
+    margin-left: 0 !important;
+}

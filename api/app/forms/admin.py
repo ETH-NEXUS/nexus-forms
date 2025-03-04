@@ -3,8 +3,8 @@ from typing import Any
 from django import forms
 from django.contrib import admin
 from django.contrib.admin import widgets as admin_widgets
-from django.utils.safestring import mark_safe
 from django.templatetags.static import static
+from django.utils.safestring import mark_safe
 from simple_history.admin import SimpleHistoryAdmin
 from unfold.admin import ModelAdmin, TabularInline
 
@@ -15,6 +15,7 @@ from .models import (
     Form,
     Submission
 )
+from .widgets import SelectOptionsWidget
 
 
 class CustomAdminMixin:
@@ -51,11 +52,38 @@ class QuestionAdminForm(forms.ModelForm):
     class Meta:
         model = Question
         fields = '__all__'
+        widgets = {
+            'meta': SelectOptionsWidget(),
+        }
+
+    class Media:
+        js = ('admin/js/jquery.init.js',)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and isinstance(self.instance.allowed_file_types, list):
             self.fields['allowed_file_types'].initial = self.instance.allowed_file_types
+
+        # Add JavaScript to show/hide file types field based on question type
+        self.fields['type'].widget.attrs['onchange'] = 'handleTypeChange(this);'
+        # Add inline JavaScript to the form
+        self.fields['type'].widget.attrs['data-script'] = '''
+            <script>
+            function handleTypeChange(select) {
+                var fileTypesDiv = document.querySelector('.field-allowed_file_types');
+                if (fileTypesDiv) {
+                    fileTypesDiv.style.display = select.value === 'file' ? 'block' : 'none';
+                }
+            }
+            // Run on page load
+            document.addEventListener('DOMContentLoaded', function() {
+                var typeSelect = document.querySelector('#id_type');
+                if (typeSelect) {
+                    handleTypeChange(typeSelect);
+                }
+            });
+            </script>
+        '''
 
     def clean_allowed_file_types(self):
         """Ensure that allowed_file_types is stored as a list."""
@@ -63,7 +91,7 @@ class QuestionAdminForm(forms.ModelForm):
 
 
 @admin.register(Question)
-class QuestionAdmin(SimpleHistoryAdmin, admin.ModelAdmin, CustomAdminMixin):
+class QuestionAdmin(SimpleHistoryAdmin, ModelAdmin, CustomAdminMixin):
     form = QuestionAdminForm
     list_display = ('edit', 'rendered_label', 'rendered_description', 'type', 'metadata', 'allowed_file_types_display')
     search_fields = ('label', 'description')
@@ -168,9 +196,13 @@ class QuestionAdminInline(TabularInline):
 
 @admin.register(Form)
 class FormAdmin(SimpleHistoryAdmin, ModelAdmin, CustomAdminMixin):
-    list_display = ('slug', 'title')
+    list_display = ('title', 'slug')
     form = FormAdminForm
     inlines = (QuestionAdminInline,)
+
+    # Ensure this model is visible in the admin
+    def get_model_perms(self, request):
+        return super().get_model_perms(request)
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
@@ -180,7 +212,7 @@ class AnswerInline(TabularInline):
     """ Inline to display Answers inside a Submission """
     model = Submission.answers.through  # ManyToMany relationship
     extra = 0
-    can_delete = False 
+    can_delete = False
     fields = ['get_question', 'answer_value']  # Only show question and answer value
     autocomplete_fields = ['answer']  # Enable autocomplete for large datasets
 
@@ -213,12 +245,16 @@ class AnswerInline(TabularInline):
 
 
 @admin.register(Submission)
-class SubmissionAdmin(ModelAdmin):
+class SubmissionAdmin(SimpleHistoryAdmin, ModelAdmin):
     list_display = ('id', 'form', 'user', 'submitted_at')
     list_filter = ('form', 'submitted_at')
     search_fields = ('user__username', 'form__title')
     inlines = [AnswerInline]
     exclude = ('answers',)
+
+    # Ensure this model is visible in the admin
+    def get_model_perms(self, request):
+        return super().get_model_perms(request)
 
     def get_readonly_fields(self, request, obj=None):
         """ Make fields readonly in Submission to prevent accidental edits """

@@ -1,0 +1,18 @@
+{% load i18n %}
+
+<div class="flex justify-between items-center mb-6">
+  <h2 class="text-xl font-semibold">Forms</h2>
+  <a
+    href="/admin/forms/form/add/"
+    class="addlink bg-primary-600 flex items-center h-9 justify-center -my-1 rounded-full p-4"
+  >
+    <span class="material-symbols-outlined">add</span> Create New Form
+  </a>
+</div>
+
+{% if app_list %}
+<div class="bg-base-50 mb-6 rounded p-3 dark:bg-base-800">
+</div>
+{% else %}
+<p>{% translate 'No forms available.' %}</p>
+{% endif %}

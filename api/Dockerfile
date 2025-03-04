@@ -18,6 +18,22 @@ RUN apt-get update --fix-missing
 # Install PostgreSQL client
 RUN apt-get install -y postgresql-client
 
+# Install cron
+RUN apt-get install -y cron
+
+# Set up the cron job for both database and media backup
+RUN echo "0 * * * * root /usr/local/bin/python /app/manage.py dbbackup >> /var/log/cron.log 2>&1" > /etc/cron.d/dbbackup_cron \
+    && echo "5 * * * * root /usr/local/bin/python /app/manage.py mediabackup >> /var/log/cron.log 2>&1" >> /etc/cron.d/dbbackup_cron
+
+# Give execution rights on the cron job file
+RUN chmod 0644 /etc/cron.d/dbbackup_cron
+
+# Apply cron job
+RUN crontab /etc/cron.d/dbbackup_cron
+
+# Create log file
+RUN touch /var/log/cron.log
+
 # Cleanup
 RUN apt-get clean && rm -rf /var/lib/apt/lists/*
 

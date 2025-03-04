@@ -33,7 +33,6 @@ LOG_LEVEL = environ.get("DJANGO_LOG_LEVEL", "INFO")
 LOG_SQL = False
 
 # Application definition
-
 INSTALLED_APPS = [
     "unfold",
     "unfold.contrib.filters",
@@ -53,15 +52,17 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "drf_auto_endpoint",
+    "dbbackup",
     "core",
     "registration",
     "forms",
 ]
 
-if DEBUG:
-    INSTALLED_APPS += [
-        "drf_yasg",
-    ]
+DBBACKUP_STORAGE = "django.core.files.storage.FileSystemStorage"
+DBBACKUP_STORAGE_OPTIONS = {"location": environ.get("DBBACKUP_STORAGE_LOCATION", "/vol/backups/")}
+DBBACKUP_CLEANUP_KEEP = 24
+DBBACKUP_CLEANUP = True
+
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

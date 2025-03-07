@@ -3,6 +3,7 @@ from typing import Any
 from django import forms
 from django.contrib import admin
 from django.contrib.admin import widgets as admin_widgets
+from django.urls import reverse
 from django.templatetags.static import static
 from django.utils.safestring import mark_safe
 from simple_history.admin import SimpleHistoryAdmin
@@ -227,14 +228,19 @@ class AnswerInline(TabularInline):
     get_question.short_description = 'Question'
 
     def answer_value(self, obj):
-        """ Show the actual answer value or file link """
+        """ Show the actual answer value or file link with a link to the answer object """
         answer = obj.answer
+        # Get the admin URL for the answer object
+        answer_admin_url = reverse('admin:forms_answer_change', args=[answer.id])
+        
         if answer.question.type == 'file':
             attachments = answer.answer_attachments.all()
             if attachments:
                 links = [f'<a href="{att.value.url}" target="_blank">{att.value.name}</a>' for att in attachments]
-                return mark_safe('<br>'.join(links))
-        return answer.value
+                return mark_safe(f'<a href="{answer_admin_url}">' + '<br>'.join(links) + '</a>')
+        
+        # For non-file answers, wrap the value in a link to the answer admin page
+        return mark_safe(f'<a href="{answer_admin_url}">{answer.value}</a>')
 
     answer_value.short_description = 'Answer'
     answer_value.allow_tags = True

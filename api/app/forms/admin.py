@@ -3,8 +3,11 @@ from typing import Any
 from django import forms
 from django.contrib import admin
 from django.contrib.admin import widgets as admin_widgets
-from django.urls import reverse
+from django.contrib.admin.views.decorators import staff_member_required
+from django.shortcuts import render, get_object_or_404, redirect
 from django.templatetags.static import static
+from django.urls import path, reverse
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from simple_history.admin import SimpleHistoryAdmin
 from unfold.admin import ModelAdmin, TabularInline
@@ -14,7 +17,7 @@ from .models import (
     Answer,
     AnswerAttachment,
     Form,
-    Submission
+    Submission, Review, ReviewColumn, ReviewEntry
 )
 from .widgets import SelectOptionsWidget
 
@@ -197,8 +200,8 @@ class QuestionAdminInline(TabularInline):
 
 @admin.register(Form)
 class FormAdmin(SimpleHistoryAdmin, ModelAdmin, CustomAdminMixin):
-    list_display = ('title', 'slug')
     form = FormAdminForm
+    list_display = ('title', 'slug')
     inlines = (QuestionAdminInline,)
 
     # Ensure this model is visible in the admin
@@ -232,13 +235,13 @@ class AnswerInline(TabularInline):
         answer = obj.answer
         # Get the admin URL for the answer object
         answer_admin_url = reverse('admin:forms_answer_change', args=[answer.id])
-        
+
         if answer.question.type == 'file':
             attachments = answer.answer_attachments.all()
             if attachments:
                 links = [f'<a href="{att.value.url}" target="_blank">{att.value.name}</a>' for att in attachments]
                 return mark_safe(f'<a href="{answer_admin_url}">' + '<br>'.join(links) + '</a>')
-        
+
         # For non-file answers, wrap the value in a link to the answer admin page
         return mark_safe(f'<a href="{answer_admin_url}">{answer.value}</a>')
 
@@ -265,3 +268,228 @@ class SubmissionAdmin(SimpleHistoryAdmin, ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         """ Make fields readonly in Submission to prevent accidental edits """
         return ['form', 'user', 'invitation', 'submitted_at']
+
+
+class ReviewColumnInline(TabularInline):
+    model = ReviewColumn
+    extra = 1
+    ordering = ('position',)
+
+
+class ReviewEntryInline(TabularInline):
+    model = ReviewEntry
+    extra = 0
+    readonly_fields = ('submission', 'created_at', 'updated_at')
+    fields = ('submission', 'content', 'created_at', 'updated_at')
+    can_delete = False
+    max_num = 0  # Prevent adding new entries manually
+
+
+@admin.register(Review)
+class ReviewAdmin(ModelAdmin):
+    list_display = ('name', 'form', 'created_at', 'updated_at')
+    search_fields = ('name', 'form__title')
+    list_filter = ('created_at', 'updated_at')
+    readonly_fields = ('created_at', 'updated_at')
+
+    inlines = [ReviewColumnInline]
+
+    def get_inlines(self, request, obj=None):
+        if obj:
+            return [ReviewColumnInline]
+        return []
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                '<int:review_id>/table/',
+                self.admin_site.admin_view(self.review_table_view),
+                name='forms_review_table'
+            ),
+            path(
+                '<int:review_id>/save/',
+                self.admin_site.admin_view(self.save_review),
+                name='forms_save_review'
+            ),
+        ]
+        return custom_urls + urls
+
+    def view_review_table(self, obj):
+        return format_html(
+            '<a class="button" href="{}">View Table</a>',
+            reverse('admin:forms_review_table', args=[obj.pk])
+        )
+
+    view_review_table.short_description = 'Review Table'
+
+    def review_table_view(self, request, review_id):
+        review = get_object_or_404(Review, id=review_id)
+        columns = review.columns.all().order_by('position')
+        review_entries = ReviewEntry.objects.filter(column__review=review).select_related('submission', 'column')
+
+        header_row = [col.label for col in columns]
+
+        rows = []
+        for submission in Submission.objects.filter(form=review.form):
+            row_data = []
+            # Create a mapping of column position to entry for the submission
+            entry_map = {entry.column.position: entry for entry in review_entries if entry.submission == submission}
+
+            for col in columns:
+                entry = entry_map.get(col.position)
+                if entry:
+                    if col.type == "string":
+                        cell = {
+                            'entry_id': entry.id,
+                            'value': str(entry.content) if entry.content is not None else "",
+                            'type': 'string',
+                            'column_id': col.id,
+                        }
+                    elif col.type == "boolean":
+                        cell = {
+                            'entry_id': entry.id,
+                            'value': bool(entry.content),
+                            'type': 'boolean',
+                            'column_id': col.id,
+                        }
+                else:
+                    cell = {
+                        'entry_id': "",  # or a temporary identifier if needed for new entries
+                        'value': "" if col.type == "string" else False,
+                        'type': col.type,
+                        'column_id': col.id,
+                    }
+                row_data.append(cell)
+
+            email = submission.user.email if submission.user else "No email"
+            rows.append({
+                'submission': submission,
+                'email': email,
+                'date': submission.submitted_at.strftime('%Y-%m-%d %H:%M:%S'),
+                'data': row_data,
+            })
+
+        context = {
+            **self.admin_site.each_context(request),
+            'title': f'Review Table: {review.name}',
+            'review': review,
+            'header_row': header_row,
+            'rows': rows,
+            'opts': self.model._meta,
+        }
+
+        return render(request, 'admin/review_table.html', context)
+
+    def save_review(self, request, review_id):
+        review = get_object_or_404(Review, id=review_id)
+        if request.method == 'POST':
+            columns = review.columns.all()
+            submissions = Submission.objects.filter(form=review.form)
+            for submission in submissions:
+                for col in columns:
+                    key = f"content_{submission.id}_{col.id}"
+                    if col.type == "boolean":
+                        # For checkboxes, absence means unchecked
+                        value = True if key in request.POST else False
+                    else:
+                        # For text/string columns, default to empty string
+                        value = request.POST.get(key, "")
+                    entry, created = ReviewEntry.objects.get_or_create(
+                        submission=submission,
+                        column=col,
+                        defaults={'content': value}
+                    )
+                    if not created:
+                        entry.content = value
+                        entry.save()
+            return redirect('admin:forms_review_table', review_id=review.id)
+        return redirect('admin:forms_review_table', review_id=review.id)
+
+
+@admin.register(ReviewColumn)
+class ReviewColumnAdmin(ModelAdmin):
+    list_display = ('label', 'review', 'position')
+    search_fields = ('label', 'review__name')
+    list_filter = ('review',)
+    ordering = ('review', 'position')
+
+    inlines = [ReviewEntryInline]
+
+    def get_model_perms(self, request):
+        """ Hide this model from the admin menu. """
+        return {}
+
+
+@admin.register(ReviewEntry)
+class ReviewEntryAdmin(ModelAdmin):
+    list_display = ('column', 'submission', 'created_at', 'updated_at')
+    list_filter = ('column', 'created_at', 'updated_at')
+    readonly_fields = ('created_at', 'updated_at')
+    fields = ('column', 'submission', 'content', 'created_at', 'updated_at')
+
+    def get_model_perms(self, request):
+        """ Hide this model from the admin menu. """
+        return {}
+
+
+class ReviewTableAdmin(ModelAdmin):
+    list_display = ('name', 'form', 'created_at', 'updated_at', 'view_review_table')
+    search_fields = ('name', 'form__name')
+    list_filter = ('created_at', 'updated_at')
+    readonly_fields = ('created_at', 'updated_at')
+    inlines = []
+
+    def get_inlines(self, request, obj=None):
+        if obj:
+            return [ReviewColumnInline, ReviewEntryInline]
+        return []
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                '<int:review_id>/table/',
+                self.admin_site.admin_view(self.review_table_view),
+                name='forms_review_table',
+            ),
+        ]
+        return custom_urls + urls
+
+    def view_review_table(self, obj):
+        return format_html(
+            '<a class="button" href="{}">View Table</a>',
+            reverse('admin:forms_review_table', args=[obj.pk])
+        )
+
+    view_review_table.short_description = 'Review Table'
+
+    @staff_member_required
+    def review_table_view(self, request, review_id):
+        review = get_object_or_404(Review, id=review_id)
+        columns = review.columns.all().order_by('position')
+        entries = review.entries.all().select_related('submission')
+
+        header_row = [col.label for col in columns]
+
+        rows = []
+        for entry in entries:
+            row = []
+            for col in columns:
+                value = entry.content.get(str(col.position), "")
+                row.append(value)
+            rows.append({
+                'entry': entry,
+                'data': row
+            })
+
+        context = {
+            **self.admin_site.each_context(request),
+            'title': f'Review Table: {review.name}',
+            'review': review,
+            'header_row': header_row,
+            'rows': rows,
+            'opts': self.model._meta,
+        }
+
+        return render(request, 'admin/forms/review_table.html', context)

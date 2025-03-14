@@ -3,7 +3,7 @@ from os.path import join
 
 from django.contrib.auth.models import User
 from django.db import models
-from django.db.models import UniqueConstraint, Deferrable
+from django.db.models import UniqueConstraint
 from markdownfield.models import MarkdownField, RenderedMarkdownField
 from markdownfield.validators import VALIDATOR_NULL
 from simple_history.models import HistoricalRecords, HistoricForeignKey
@@ -174,3 +174,66 @@ class Submission(models.Model):
                 fields=['invitation'],
             )
         ]
+
+
+class Review(models.Model):
+    form = HistoricForeignKey('Form', related_name='reviews', on_delete=models.CASCADE)
+    name = models.CharField(max_length=255)
+    description = MarkdownField(blank=True, null=True, rendered_field='description_rendered',
+                                validator=VALIDATOR_NULL)
+    description_rendered = RenderedMarkdownField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return f"Review: {self.name} for {self.form}"
+
+
+class ReviewColumn(models.Model):
+    COLUMN_TYPE_CHOICES = (
+        ('string', 'String'),
+        ('boolean', 'Boolean'),
+    )
+    review = HistoricForeignKey(Review, related_name='columns', on_delete=models.CASCADE)
+    label = models.CharField(max_length=255)
+    position = models.PositiveSmallIntegerField()
+    type = models.CharField(
+        max_length=10,
+        choices=COLUMN_TYPE_CHOICES,
+        default='boolean',
+        help_text="Select the type for this column: string or boolean."
+    )
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['position']
+        constraints = [
+            UniqueConstraint(
+                name='unique_review_column_position',
+                fields=('review_id', 'position'),
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.label} (Column {self.position})"
+
+
+class ReviewEntry(models.Model):
+    submission = HistoricForeignKey('Submission', related_name='review_entries', on_delete=models.CASCADE)
+    column = HistoricForeignKey(ReviewColumn, related_name='review_entries', on_delete=models.CASCADE)
+    content = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        constraints = [
+            UniqueConstraint(
+                name='unique_review_submission_column',
+                fields=('submission_id', 'column_id'),
+            )
+        ]
+
+    def __str__(self):
+        return f"Review entry for {self.submission} in {self.column}"

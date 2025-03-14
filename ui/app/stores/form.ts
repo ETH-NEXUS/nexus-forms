@@ -8,7 +8,6 @@ export const useFormStore = defineStore('form', {
   actions: {
     async fetchForm(slug: string) {
         const { data, error } = await useAPI(`forms/slug/${slug}`, { method: 'GET' });
-        console.log(error);
       if (error.value) {
         throw new Error(error.data.detail || 'Failed to load form');
       } else {

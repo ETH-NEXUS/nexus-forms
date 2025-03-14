@@ -4,6 +4,11 @@ import Aura from '@primevue/themes/aura';
 export default defineNuxtConfig({
   compatibilityDate: '2024-04-03',
   ssr: false,
+  app: {
+    head: {
+      link: [{ rel: 'icon', type: 'image/png', href: "favicon.png" }]
+    }
+  },
   nitro: {
     static: true,
     devProxy: {
@@ -23,7 +28,14 @@ export default defineNuxtConfig({
     },
   },
   devtools: { enabled: true },
-  modules: ['@nuxtjs/tailwindcss', '@primevue/nuxt-module', '@nuxt/eslint', '@nuxt/icon', '@pinia/nuxt'],
+  modules: [
+    '@nuxtjs/tailwindcss',
+    '@primevue/nuxt-module',
+    '@nuxt/eslint',
+    '@nuxt/icon',
+    '@pinia/nuxt',
+    '@vueuse/nuxt',
+  ],
   devServer: {
     port: 8077,
   },

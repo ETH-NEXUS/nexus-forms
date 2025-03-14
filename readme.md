@@ -1,6 +1,8 @@
-# ETHZ - NEXUS - Full Stack Template
+# ETHZ - NEXUS - Forms
 
-This template should be used when starting up a new project with the default NEXUS stack.
+This application allows creating and managing forms similar to Google Forms with a few additional features like user account, invites and reviews. 
+
+The live app is running on : [https://forms.nexus.ethz.ch](https://forms.nexus.ethz.ch)
 
 ### Core tech:
 
@@ -11,23 +13,7 @@ This template should be used when starting up a new project with the default NEX
 <img src="https://img.shields.io/badge/Docker-2CA5E0?style=for-the-badge&logo=docker&logoColor=white"/><img src="https://img.shields.io/badge/Markdown-000000?style=for-the-badge&logo=markdown&logoColor=white"/>
 
 
-
-
-## Setup Steps 🚀:
-
-This process has two main parts. If you would like to **setup a new project** complete the tasks in both parts. On the other hand, if you would only like to **try out the project** and play around with different features skip to the second part.
-
-### Setting up a New Project 🏗️
-
-1. Copy the files into a new project repository.
-2. Change instances of `fsex` to `your_project_name` in 6 files.
-3. Rename `api/app/fsex` to `api/app/your_project_name`.
-4. Delete the content of the following files in the `api/app/core` folder: `models` / `admin` / `serializers` / `endpoints` (leave only the default endpoint).
-5. Delete everything in the `api/app/core/migrations` folder except the init file.
-6. Remove the example ui components.
-
 ### Running This Project 🔧
-You can either run it after you have made a copy for your own project or you can run it directly without changing anything.
 
 1. Create an `.env` file in the main directory and copy the content of the `.env.TEMPLATE` in it.
 2. Adjust the `.env` file values based on your needs and preferences. The values set in this file will be used for configuring different services of the project (e.g. Django settings, database settings and Quasar settings)
@@ -37,10 +23,6 @@ You can either run it after you have made a copy for your own project or you can
 7. Visit `localhost:8077/admin` and login using the user and password defined in the `.env` file. It can happen that the changes are not immediatelly accepted and you have to shut down your containers and run them again for the admin user to be accepted.
 8.  Adjust the `readme.md` at the root of the project to describe your project and provide relevant information for it.
 
-Congratulations you're done!
-
-### How do I make my admin panel look fancy?
-Install [django-unfold](https://github.com/unfoldadmin/django-unfold).
 
 ### How do I make vscode detect my installed python packages?
    1. Create python environment: `python -m venv pythonenv` (make sure to name it pythonenv as it is also added to `.gitignore`)
@@ -48,13 +30,20 @@ Install [django-unfold](https://github.com/unfoldadmin/django-unfold).
    3. Install packages in python environment: `pipenv install -r ./api/requirements.dev.txt`
    4. Use python environment in your editor: Open the command palette and run the command `Python: Select Interpreter` and select `pythonenv`.
 
-
 ## URLs
 
 - Frontend: `localhost:8077`
 - Admin panel: `localhost:8077/admin`
 - API Overview: `localhost:8077/swagger`
 - Docs: `localhost:8078`
+
+### Backup and Restore
+Backups are created and stored in the `backups` directory using django-dbbackup. 
+- To create a database backup run `dcc sh api python manage.py dbbackup` and to restore a backup run `dcc sh api python manage.py dbrestore`.
+- To create a media backup run `dcc sh api python manage.py mediabackup` and to restore a media backup run `dcc sh api python manage.py mediarestore`.
+- To list all backups run `dcc sh api python manage.py listbackups`.
+- To restore a specific backup run `dcc sh api python manage.py dbrestore --backup <backup_name>`
+- To restore a specific media backup run `dcc sh api python manage.py mediarestore --backup <backup_name>`
 
 ### How to deploy?
 TODO: Add deploy instructions.

@@ -1,18 +1,91 @@
 {% load i18n %}
 
-<div class="flex justify-between items-center mb-6">
-  <h2 class="text-xl font-semibold">Forms</h2>
-  <a
-    href="/admin/forms/form/add/"
-    class="addlink bg-primary-600 flex items-center h-9 justify-center -my-1 rounded-full p-4"
-  >
-    <span class="material-symbols-outlined">add</span> Create New Form
-  </a>
-</div>
-
 {% if app_list %}
-<div class="bg-base-50 mb-6 rounded p-3 dark:bg-base-800">
+<div class="module bg-gray-50 rounded-md p-3 dark:bg-gray-800">
+  <div class="flex justify-between items-center my-4 mx-2">
+    <h2 class="text-xl font-semibold">Forms</h2>
+    <a
+      href="/admin/forms/form/add/"
+      class="addlink bg-primary-600 flex items-center h-9 justify-center -my-1 rounded-full p-4"
+    >
+      <span class="material-symbols-outlined">add</span> Create Form
+    </a>
+  </div>
+
+  <table class="w-full">
+
+    <tbody>
+      {% if all_forms %}
+        {% for form in all_forms %}
+          <tr class="changelink border border-gray-400/10 bg-white mb-3 p-3 rounded-md shadow-sm last:mb-0 dark:bg-gray-900">
+            <td class="py-2 px-3">
+              <div>
+                <span class="font-medium">{{ form.title }}</span>
+                {% if form.slug %}
+                  <span class="text-gray-500 ml-2 text-sm">({{ form.slug }})</span>
+                {% endif %}
+                <a href="/{{ form.slug }}/" target="_blank" class="text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400 ml-2" title="Open form">
+                  <span class="material-symbols-outlined" style="font-size: 16px; vertical-align: middle;">open_in_new</span>
+                </a>
+              </div>
+            </td>
+            <td class="py-2 px-3">
+              <div class="flex space-x-2">
+                <a href="{% url 'admin:forms_form_change' form.id %}" class="text-primary-600 hover:text-primary-700 dark:text-primary-500 dark:hover:text-primary-400" title="Edit">
+                  <span class="material-symbols-outlined">edit</span>
+                </a>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="2" class="py-4 px-3 text-center text-gray-500">No forms available. <a href="/admin/forms/form/add/" class="text-primary-600 hover:underline">Create one now</a>.</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
 </div>
 {% else %}
 <p>{% translate 'No forms available.' %}</p>
+{% endif %}
+
+<!-- Reviews Section -->
+{% if all_reviews %}
+<div class="module bg-gray-50 rounded-md p-3 mt-6 dark:bg-gray-800">
+  <div class="flex justify-between items-center my-4 mx-2">
+    <h2 class="text-xl font-semibold">Reviews</h2>
+    <a
+      href="/admin/forms/review/add/"
+      class="addlink bg-primary-600 flex items-center h-9 justify-center -my-1 rounded-full p-4"
+    >
+      <span class="material-symbols-outlined">add</span> Create Review
+    </a>
+  </div>
+
+  <table class="w-full">
+    <tbody>
+      {% for review in all_reviews %}
+        <tr class="changelink border border-gray-400/10 bg-white mb-3 p-3 rounded-md shadow-sm last:mb-0 dark:bg-gray-900">
+          <td class="py-2 px-3">
+            <div>
+              <span class="font-medium">{{ review.name }}</span>
+              <span class="text-gray-500 ml-2 text-sm">({{ review.form.title }})</span>
+              <a href="/admin/forms/review/{{ review.id }}/table/" target="_blank" class="text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400 ml-2" title="Open review">
+                <span class="material-symbols-outlined" style="font-size: 16px; vertical-align: middle;">open_in_new</span>
+              </a>
+            </div>
+          </td>
+          <td class="py-2 px-3">
+            <div class="flex space-x-2">
+              <a href="{% url 'admin:forms_review_change' review.id %}" class="text-primary-600 hover:text-primary-700 dark:text-primary-500 dark:hover:text-primary-400" title="Edit">
+                <span class="material-symbols-outlined">edit</span>
+              </a>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endif %}

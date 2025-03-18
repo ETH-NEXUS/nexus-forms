@@ -145,8 +145,8 @@ UNFOLD = {
     "SITE_TITLE": "NEXUS Forms",
     "SITE_HEADER": "NEXUS Forms",
     "SITE_ICON": {
-        "light": lambda request: static("images/nexus_logo.png"),  # light mode
-        "dark": lambda request: static("images/nexus_logo_dark_mode.png"),  # dark mode
+        "light": lambda request: static("django_nexus/images/nexus_logo.png"),  # light mode
+        "dark": lambda request: static("django_nexus/images/nexus_logo_dark_mode.png"),  # dark mode
     }
 }
 

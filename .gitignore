@@ -171,3 +171,4 @@ Pipfile
 pythonenv
 
 !api/app/forms/static
+!api/app/nexus_forms/static

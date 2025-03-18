@@ -139,15 +139,15 @@ USE_L10N = True
 USE_TZ = True
 
 # UI configuration
+from django.templatetags.static import static
+
 UNFOLD = {
-    # "SITE_TITLE": "Custom suffix in <title> tag",
+    "SITE_TITLE": "NEXUS Forms",
     "SITE_HEADER": "NEXUS Forms",
-    # "SITE_URL": "/",
-    # "SITE_ICON": {
-    #    "light": lambda request: static("icon-light.svg"),  # light mode
-    #    "dark": lambda request: static("icon-dark.svg"),  # dark mode
-    # },
-    # "SITE_LOGO": lambda request: static("logo.svg"),  # both modes, optimise for 32px height
+    "SITE_ICON": {
+        "light": lambda request: static("images/nexus_logo.png"),  # light mode
+        "dark": lambda request: static("images/nexus_logo_dark_mode.png"),  # dark mode
+    }
 }
 
 # Static files (CSS, JavaScript, Images)
@@ -155,6 +155,11 @@ UNFOLD = {
 
 STATIC_URL = "/static/"
 STATIC_ROOT = "/vol/web/static"
+
+# Additional locations of static files
+STATICFILES_DIRS = [
+    BASE_DIR / "nexus_forms/static",
+]
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = "/vol/web/media"

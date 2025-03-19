@@ -3,19 +3,12 @@
     <Toast />
     <p class="mb-2 text-sm text-gray-600">
       Allowed extensions:
-      {{
-        fieldData?.allowedFileTypes
-          ?.map((type: string) => {
-            if (type === 'application/x-ssh-key') return '.pub';
-            return '.' + type.split('/')[1];
-          })
-          .join(', ') || 'Any file type'
-      }}
+      {{ getAllowedExtensionsDisplay() }}
     </p>
     <FileUpload
       name="files"
       :multiple="false"
-      :accept="Array.isArray(fieldData?.allowedFileTypes) ? fieldData?.allowedFileTypes.join(',') : undefined"
+      :accept="getAllowedExtensionsAccept()"
       :maxFileSize="1000000"
       customUpload
       :auto="false"
@@ -86,17 +79,40 @@ const emit = defineEmits(['update:modelValue']);
 
 const toast = useToast();
 
-const files = ref([]);
+const files = ref<FileWithObjectURL[]>([]);
 
-const onSelectedFiles = (event) => {
-  files.value = event.files;
-  emit('update:modelValue', event.files);
+// Define an interface for our extended File type that includes objectURL
+interface FileWithObjectURL extends File {
+  objectURL?: string;
+}
+
+const onSelectedFiles = (event: { files: FileWithObjectURL[] }) => {
+  // Process files to handle special file types
+  const processedFiles = event.files.map((file: FileWithObjectURL) => {
+    // Check if this is a .pub file (SSH public key)
+    if (file.name.endsWith('.pub')) {
+      // Create a new File object with the correct MIME type
+      const modifiedFile = new File(
+        [file],
+        file.name,
+        { type: 'application/x-ssh-key' }
+      ) as FileWithObjectURL;
+      
+      // Copy over the objectURL for display purposes
+      modifiedFile.objectURL = file.objectURL;
+      return modifiedFile;
+    }
+    return file;
+  });
+  
+  files.value = processedFiles;
+  emit('update:modelValue', processedFiles);
 };
 
 watch(
   () => props.modelValue,
   (newVal) => {
-    files.value = newVal;
+    files.value = newVal as FileWithObjectURL[];
   },
 );
 
@@ -108,6 +124,32 @@ const formatSize = (bytes: number) => {
   if (bytes === 0) return '0 B';
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+};
+
+// Convert MIME type to file extension
+const convertTypeToExtension = (type: string): string => {
+  if (type === 'application/x-ssh-key') return '.pub';
+  return '.' + type.split('/')[1];
+};
+
+// Get formatted display of allowed extensions
+const getAllowedExtensionsDisplay = (): string => {
+  if (!Array.isArray(props.fieldData?.allowedFileTypes) || props.fieldData?.allowedFileTypes.length === 0) {
+    return 'Any file type';
+  }
+  return props.fieldData.allowedFileTypes
+    .map((type: string) => convertTypeToExtension(type))
+    .join(', ');
+};
+
+// Get formatted accept attribute value
+const getAllowedExtensionsAccept = (): string | undefined => {
+  if (!Array.isArray(props.fieldData?.allowedFileTypes)) {
+    return undefined;
+  }
+  return props.fieldData.allowedFileTypes
+    .map((type: string) => type === 'application/x-ssh-key' ? convertTypeToExtension(type) : type)
+    .join(',');
 };
 </script>
 

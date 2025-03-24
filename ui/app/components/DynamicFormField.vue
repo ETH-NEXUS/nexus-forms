@@ -2,7 +2,9 @@
   <div class="dynamic-form-field">
     <DynamicFormLabel :label="field.label" :required="field.required" />
 
-    <div v-if="field.description" class="dynamic-form-description text-gray-600 text-sm mb-2" v-html="field.description"></div>
+    <div v-if="field.description" 
+    class="dynamic-form-description text-gray-600 text-sm mb-2" 
+    v-html="processedDescription"></div>
 
     <DynamicFormControl
       :as="field.as"
@@ -54,4 +56,38 @@ const modelValue = computed({
     emit('update:modelValue', val);
   }
 });
+
+// Process description to add target="_blank" to all links
+const processedDescription = computed(() => {
+  // If no description is provided, return empty string
+  if (!props.field.description) return '';
+  
+  // Determine which description to use - prefer the rendered version if available
+  const descriptionContent = props.field.description_rendered || props.field.description;
+  
+  // Simple string replacement to add target and rel attributes to all links
+  // This works by finding the opening <a tag and inserting the attributes
+  return descriptionContent.replace(
+    /<a\s/g, 
+    '<a target="_blank" rel="noopener noreferrer" '
+  );
+});
 </script>
+
+<style>
+/* Using a more specific selector to target links in descriptions */
+a {
+  color: #3b82f6; /* blue-500 */
+  text-decoration: underline;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+a:hover {
+  color: #2563eb; /* blue-600 */
+}
+
+a:visited {
+  color: #7c3aed; /* violet-600 */
+}
+</style>

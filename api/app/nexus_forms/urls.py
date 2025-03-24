@@ -44,7 +44,7 @@ if settings.DEBUG:
             default_version="v1",
             description="This is the NEXUS full stack example API overview. You should be able to see all the endpoints available in the API.",
         ),
-        url="http://localhost:8077/api/v1/",
+        url="http://localhost:8079/api/v1/",
         public=True,
     )
 

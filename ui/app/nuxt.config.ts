@@ -37,7 +37,7 @@ export default defineNuxtConfig({
     '@vueuse/nuxt',
   ],
   devServer: {
-    port: 8077,
+    port: 8079,
   },
   tailwindcss: {
     // Options

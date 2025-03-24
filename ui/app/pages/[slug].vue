@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { z } from 'zod';
 import { useFormStore } from '~/stores/form';
@@ -15,6 +15,17 @@ const slug = route.params.slug;
 const loading = ref(false);
 const submissionSuccess = ref(false);
 const loadError = ref<string | null>(null);
+
+// Process introduction to make links open in new tabs
+const processedIntroduction = computed(() => {
+  if (!formStore.form?.introduction_rendered) return '';
+  
+  // Simple string replacement to add target and rel attributes to all links
+  return formStore.form.introduction_rendered.replace(
+    /<a\s/g, 
+    '<a target="_blank" rel="noopener noreferrer" '
+  );
+});
 
 const fields = reactive<Record<string, any>>({});
 
@@ -133,7 +144,7 @@ const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<
         <div
           v-if="formStore.form.introduction"
           class="mb-6 text-gray-600"
-          v-html="formStore.form.introduction_rendered"
+          v-html="processedIntroduction"
         ></div>
         <span class="text-sm text-gray-600"><span class="ml-1 text-red-500">*</span> = Required fields</span>
       </div>

@@ -58,6 +58,7 @@ class QuestionAdminForm(forms.ModelForm):
         fields = '__all__'
         widgets = {
             'meta': SelectOptionsWidget(),
+            'description': admin_widgets.AdminTextareaWidget,
         }
 
     class Media:
@@ -104,12 +105,12 @@ class QuestionAdmin(SimpleHistoryAdmin, ModelAdmin, CustomAdminMixin):
         return '✍️'
 
     def rendered_label(self, obj):
-        return '<div>%s<div>' % obj.label_rendered
+        return mark_safe('<div>%s</div>' % obj.label_rendered)
 
     rendered_label.short_description = 'Label'
 
     def rendered_description(self, obj):
-        return '<div>%s<div>' % obj.description_rendered
+        return mark_safe('<div>%s</div>' % obj.description_rendered)
 
     rendered_description.short_description = 'Description'
 

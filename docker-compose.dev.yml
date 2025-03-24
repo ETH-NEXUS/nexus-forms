@@ -3,7 +3,7 @@ services:
     ports:
       # We should use the same port internally and externally, otherwise the dev tools support
       # of the browser is for almost nothing
-      - "8077:8077"
+      - "8079:8079"
     command:
       - /bin/sh
       - -c

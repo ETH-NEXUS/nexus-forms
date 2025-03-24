@@ -40,7 +40,7 @@ To set up and run this project, follow these steps:
    - This creates migration files and applies the changes.
 
 5. **Access the Admin Panel:**
-   - Visit `localhost:8077/admin` and log in using the user and password defined in the `.env` file.
+   - Visit `localhost:8079/admin` and log in using the user and password defined in the `.env` file.
    - If changes are not immediately accepted, you may need to shut down your containers and run them again for the admin user to be accepted.
 
 6. **Documentation:**
@@ -71,9 +71,9 @@ To make VSCode detect your installed Python packages:
 
 ## URLs
 
-- **Frontend:** `localhost:8077`
-- **Admin Panel:** `localhost:8077/admin`
-- **API Overview:** `localhost:8077/swagger`
+- **Frontend:** `localhost:8079`
+- **Admin Panel:** `localhost:8079/admin`
+- **API Overview:** `localhost:8079/swagger`
 - **Docs:** `localhost:8078`
 
 ## Backup and Restore

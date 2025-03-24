@@ -75,19 +75,123 @@ const processedDescription = computed(() => {
 </script>
 
 <style>
-/* Using a more specific selector to target links in descriptions */
-a {
+/* Styling for markdown elements in descriptions */
+
+/* Links */
+.dynamic-form-description a {
   color: #3b82f6; /* blue-500 */
   text-decoration: underline;
   font-weight: 500;
   transition: color 0.2s ease;
 }
 
-a:hover {
+.dynamic-form-description a:hover {
   color: #2563eb; /* blue-600 */
 }
 
-a:visited {
+.dynamic-form-description a:visited {
   color: #7c3aed; /* violet-600 */
+}
+
+/* Lists */
+.dynamic-form-description ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.dynamic-form-description ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.dynamic-form-description li > ul,
+.dynamic-form-description li > ol {
+  margin-top: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Headings */
+.dynamic-form-description h1,
+.dynamic-form-description h2,
+.dynamic-form-description h3,
+.dynamic-form-description h4,
+.dynamic-form-description h5,
+.dynamic-form-description h6 {
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.dynamic-form-description h1 {
+  font-size: 1.5rem;
+}
+
+.dynamic-form-description h2 {
+  font-size: 1.25rem;
+}
+
+.dynamic-form-description h3 {
+  font-size: 1.125rem;
+}
+
+/* Paragraphs and spacing */
+.dynamic-form-description p {
+  margin-bottom: 0.75rem;
+}
+
+/* Blockquotes */
+.dynamic-form-description blockquote {
+  border-left: 4px solid #e5e7eb; /* gray-200 */
+  padding-left: 1rem;
+  margin-left: 0;
+  margin-right: 0;
+  font-style: italic;
+  color: #4b5563; /* gray-600 */
+}
+
+/* Code blocks and inline code */
+.dynamic-form-description pre {
+  background-color: #f3f4f6; /* gray-100 */
+  border-radius: 0.375rem;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.dynamic-form-description code {
+  background-color: #f3f4f6; /* gray-100 */
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875em;
+}
+
+/* Tables */
+.dynamic-form-description table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+.dynamic-form-description th,
+.dynamic-form-description td {
+  border: 1px solid #e5e7eb; /* gray-200 */
+  padding: 0.5rem;
+  text-align: left;
+}
+
+.dynamic-form-description th {
+  background-color: #f9fafb; /* gray-50 */
+  font-weight: 600;
+}
+
+/* Horizontal rule */
+.dynamic-form-description hr {
+  border: 0;
+  border-top: 1px solid #e5e7eb; /* gray-200 */
+  margin: 1.5rem 0;
 }
 </style>

@@ -143,7 +143,7 @@ const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<
         <h1 class="mb-4 text-2xl font-bold text-gray-800">{{ formStore.form.title }}</h1>
         <div
           v-if="formStore.form.introduction"
-          class="mb-6 text-gray-600"
+          class="mb-6 text-gray-600 form-introduction"
           v-html="processedIntroduction"
         ></div>
         <span class="text-sm text-gray-600"><span class="ml-1 text-red-500">*</span> = Required fields</span>
@@ -164,8 +164,127 @@ const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<
   </div>
 </template>
 
-<style scoped>
+<style>
 .max-w-2xl {
   max-width: 800px;
+}
+
+/* Styling for markdown elements in form introduction */
+/* Links */
+.form-introduction a {
+  color: #3b82f6; /* blue-500 */
+  text-decoration: underline;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.form-introduction a:hover {
+  color: #2563eb; /* blue-600 */
+}
+
+.form-introduction a:visited {
+  color: #7c3aed; /* violet-600 */
+}
+
+/* Lists */
+.form-introduction ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.form-introduction ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.form-introduction li > ul,
+.form-introduction li > ol {
+  margin-top: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Headings */
+.form-introduction h1,
+.form-introduction h2,
+.form-introduction h3,
+.form-introduction h4,
+.form-introduction h5,
+.form-introduction h6 {
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.form-introduction h1 {
+  font-size: 1.5rem;
+}
+
+.form-introduction h2 {
+  font-size: 1.25rem;
+}
+
+.form-introduction h3 {
+  font-size: 1.125rem;
+}
+
+/* Paragraphs and spacing */
+.form-introduction p {
+  margin-bottom: 0.75rem;
+}
+
+/* Blockquotes */
+.form-introduction blockquote {
+  border-left: 4px solid #e5e7eb; /* gray-200 */
+  padding-left: 1rem;
+  margin-left: 0;
+  margin-right: 0;
+  font-style: italic;
+  color: #4b5563; /* gray-600 */
+}
+
+/* Code blocks and inline code */
+.form-introduction pre {
+  background-color: #f3f4f6; /* gray-100 */
+  border-radius: 0.375rem;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.form-introduction code {
+  background-color: #f3f4f6; /* gray-100 */
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875em;
+}
+
+/* Tables */
+.form-introduction table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+.form-introduction th,
+.form-introduction td {
+  border: 1px solid #e5e7eb; /* gray-200 */
+  padding: 0.5rem;
+  text-align: left;
+}
+
+.form-introduction th {
+  background-color: #f9fafb; /* gray-50 */
+  font-weight: 600;
+}
+
+/* Horizontal rule */
+.form-introduction hr {
+  border: 0;
+  border-top: 1px solid #e5e7eb; /* gray-200 */
+  margin: 1.5rem 0;
 }
 </style>

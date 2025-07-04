@@ -18,4 +18,4 @@ def magic_link_login(request):
     user = get_object_or_404(User, email=invitation.email)
     login(request, user)
 
-    return redirect(invitation.form.get_absolute_url())
+    return redirect(invitation.form.get_absolute_url() + f"?invite={token}")

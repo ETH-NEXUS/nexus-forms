@@ -1,9 +1,13 @@
 <script lang="ts" setup>
-import { onMounted, reactive, ref, computed } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { z } from 'zod';
-import { useFormStore } from '~/stores/form';
-import { useToast } from 'primevue/usetoast';
+import {computed, onMounted, reactive, ref} from 'vue';
+import {useRoute, useRouter} from 'vue-router';
+import {z} from 'zod';
+import {useFormStore} from '~/stores/form';
+import {useToast} from 'primevue/usetoast';
+
+onMounted(async () => {
+  await coreStore.fetchUser();
+});
 
 const coreStore = useCoreStore();
 const formStore = useFormStore();
@@ -19,11 +23,11 @@ const loadError = ref<string | null>(null);
 // Process introduction to make links open in new tabs
 const processedIntroduction = computed(() => {
   if (!formStore.form?.introduction_rendered) return '';
-  
+
   // Simple string replacement to add target and rel attributes to all links
   return formStore.form.introduction_rendered.replace(
-    /<a\s/g, 
-    '<a target="_blank" rel="noopener noreferrer" '
+      /<a\s/g,
+      '<a target="_blank" rel="noopener noreferrer" '
   );
 });
 
@@ -35,11 +39,11 @@ const createSchema = (question: any) => {
     switch (question.type) {
       case 'string':
       case 'single_select':
-        return z.string().min(1, { message: 'This field is required.' });
+        return z.string().min(1, {message: 'This field is required.'});
       case 'multiple_select':
-        return z.array(z.string()).min(1, { message: 'Please select at least one option.' });
+        return z.array(z.string()).min(1, {message: 'Please select at least one option.'});
       case 'file':
-        return z.array(z.any()).min(1, { message: 'Please upload a file.' });
+        return z.array(z.any()).min(1, {message: 'Please upload a file.'});
       default:
         return z.any();
     }
@@ -106,7 +110,7 @@ onMounted(async () => {
   }
 });
 
-const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<string, any> }) => {
+const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<string, any> }) => {
   if (valid) {
     loading.value = true;
     try {
@@ -119,74 +123,229 @@ const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<
       loading.value = false;
     }
   } else {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Please fill in all required fields.' });
+    toast.add({severity: 'error', summary: 'Error', detail: 'Please fill in all required fields.'});
   }
 };
 </script>
 
 <template>
-  <UserHeader />
-  <div v-if="!coreStore.user" class="mx-auto my-5 max-w-2xl rounded-lg bg-white p-6 text-center shadow-md">
-    <p class="text-lg text-red-600">Please use the invite link to access this form</p>
-  </div>
-  <div v-else class="mx-auto my-5 max-w-2xl rounded-lg bg-white p-6 shadow-md">
-    <Toast />
-
-    <!-- Show an error message if the form could not be loaded -->
-    <div v-if="loadError" class="mb-4 rounded bg-red-100 p-4 text-red-800">
-      {{ loadError }}
-    </div>
-
-    <!-- Otherwise, display the form content -->
-    <div v-else>
-      <div v-if="formStore.form" class="mb-5">
-        <h1 class="mb-4 text-2xl font-bold text-gray-800">{{ formStore.form.title }}</h1>
-        <div
-          v-if="formStore.form.introduction"
-          class="mb-6 text-gray-600 form-introduction"
-          v-html="processedIntroduction"
-        ></div>
-        <span class="text-sm text-gray-600"><span class="ml-1 text-red-500">*</span> = Required fields</span>
+  <div class="page-container">
+    <UserHeader/>
+    <section class="relative pb-40 overflow-hidden bg" x-data="{ mobileNavOpen: false }">
+      <nav class="relative py-8 px-4 lg:px-10 z-10">
+        <div class="flex justify-between items-center">
+          <a class="text-xl text-white font-semibold" href="https://www.nexus.ethz.ch/">
+            <img alt="" class="h-7" src="/assets/nexus_weiss.png" width="auto"/>
+          </a>
+        </div>
+      </nav>
+      <div class="absolute top-0 bottom-20 -left-1/4 -right-1/4 flex items-center justify-center">
+        <!--        The dna spiral animation -->
+        <div id="dna">
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+        </div>
+        <!--        End of dna spiral animation-->
+      </div>
+      <img alt=""
+           class="hidden lg:block absolute bottom-0 right-0 lg:w-3/5 h-screen -mr-28 object-cover clip-path-left"
+           src="/assets/dna.jpeg"/>
+      <div class="relative z-10 container px-4 mx-auto">
+        <div class="max-w-4xl pt-20">
+          <p class="max-w-sm text-lg text-white">Optimizing treatment selection</p>
+          <h2 class="mt-8 mb-8 text-5xl lg:text-7xl text-white font-bold">NEXUS onboarding form</h2>
+        </div>
       </div>
 
-      <!-- Show a success message if the submission was successful -->
-      <div v-if="submissionSuccess" class="rounded bg-green-100 p-4 text-green-800">
-        Your submission was successful!
-      </div>
 
-      <!-- Only show the dynamic form if there’s no submission success -->
-      <DynamicForm v-if="!submissionSuccess && Object.keys(fields).length" :fields="fields" @submit="onFormSubmit">
-        <template #submit>
-          <DynamicFormSubmit :loading="loading" class="mt-6" label="Submit" />
-        </template>
-      </DynamicForm>
+    </section>
+    <div v-if="!coreStore.user"
+         class="absolute user-not-found-card container px-4 mx-auto text-center max-w-2xl -mt-20 p-8 bg-white rounded-2xl shadow-xl">
+      <div class="bg-white  max-w-2xl mx-auto">
+        <span class="font-semibold text-blue-400 uppercase">404</span>
+        <h2 class="mb-3 text-4xl font-bold font-heading text-blue-800">User not found</h2>
+        <p class="max-w-sm mx-auto mb-5 text-lg text-gray-500 leading-loose">Please use the invite link to access
+          this form</p>
+      </div>
     </div>
+
+    <section v-if="coreStore.user" class="absolute bg-form pb-40">
+      <div class="max-w-2xl mx-auto -mt-20 p-8 bg-white rounded-2xl shadow-xl relative z-30 form">
+        <div>
+          <Toast/>
+          <div v-if="loadError" class="mb-4 rounded bg-red-100 p-4 text-red-800">{{ loadError }}</div>
+          <div v-else>
+            <div v-if="formStore.form" class="mb-5">
+              <h1 class="uppercase text-blue-400 font-semibold tracking-widest mb-10 text-center">{{ formStore.form.title }}</h1>
+              <div v-if="formStore.form.introduction" class="mb-6 text-gray-600 form-introduction"
+                   v-html="processedIntroduction"></div>
+              <span class="text-sm text-gray-600"><span class="ml-1 text-red-500">*</span> = Required fields</span>
+            </div>
+            <div v-if="submissionSuccess" class="rounded bg-green-100 p-4 text-green-800">Your submission was
+              successful!
+            </div>
+            <DynamicForm v-if="!submissionSuccess && Object.keys(fields).length" :fields="fields"
+                         @submit="onFormSubmit">
+              <template #submit>
+                <DynamicFormSubmit :loading="loading" class="mt-6" label="Submit"/>
+              </template>
+            </DynamicForm>
+          </div>
+        </div>
+      </div>
+    </section>
+
+<!--    <section class="max-w-5xl mx-auto bg-blue-900 border border-blue-700 facts-section">-->
+<!--      <div class="flex flex-wrap">-->
+<!--        <div class="w-full lg:w-1/3 py-10 px-8 text-center border-b lg:border-b-0 lg:border-r border-blue-700">-->
+<!--          <svg class="mx-auto mb-4 text-blue-300 w-8 h-8" fill="currentColor" viewbox="0 0 32 33"-->
+<!--               xmlns="http://www.w3.org/2000/svg">-->
+<!--            <g clip-path="url(#clip0)">-->
+<!--              <path-->
+<!--                  d="M16 0.585571L0 16.3722L16 32.1589L32 16.3722L16 0.585571ZM3.7708 16.3722L16 4.30609L21.172 9.40913L19.2864 11.2696L16 8.0278L7.5428 16.3722L10.828 19.6148L8.9424 21.4753L3.7708 16.3722ZM20.6876 16.3722L16 20.9985L11.3136 16.3722L16 11.7483L20.6876 16.3722ZM10.828 23.3357L12.7136 21.4753L16 24.7167L24.4584 16.3722L21.172 13.1297L23.0576 11.2692L28.2292 16.3722L16 28.4384L10.828 23.3357Z"></path>-->
+<!--            </g>-->
+<!--            <defs>-->
+<!--              <clipPath id="clip0">-->
+<!--                <rect fill="white" height="32" transform="translate(0 0.638916)" width="32"></rect>-->
+<!--              </clipPath>-->
+<!--            </defs>-->
+<!--          </svg>-->
+<!--          <h3 class="mb-1 text-lg text-white font-semibold uppercase">Spectacular team plan</h3>-->
+<!--          <p class="text-white">Fairly assigning daily tasks to your employees</p>-->
+<!--        </div>-->
+<!--        <div class="w-full lg:w-1/3 border-b lg:border-b-0 lg:border-r border-blue-700">-->
+<!--          <div class="py-10 px-8 text-center">-->
+<!--            <svg class="mx-auto mb-4 text-blue-300 w-8 h-8" fill="currentColor" viewbox="0 0 32 33"-->
+<!--                 xmlns="http://www.w3.org/2000/svg">-->
+<!--              <path-->
+<!--                  d="M17.3333 0V2.66556C24.0733 3.33474 29.3333 9.01918 29.3333 15.9328C29.3333 22.8453 24.0733 28.5293 17.3333 29.1985V31.8657C25.5457 31.1877 32.0001 24.3183 32.0001 15.9328C32.0001 7.54619 25.5457 0.679536 17.3333 0Z"></path>-->
+<!--              <path-->
+<!--                  d="M14.6668 29.1985C7.9296 28.5293 2.6668 22.8453 2.6668 15.9328C2.6668 9.01958 7.9296 3.33474 14.6668 2.66556V0C6.456 0.679536 0 7.54619 0 15.9328C0 24.3183 6.456 31.1877 14.6668 31.8657V29.1985Z"></path>-->
+<!--              <path-->
+<!--                  d="M8.12006 14.6052C8.75526 10.8383 12.0365 7.9664 16.0001 7.9664C19.9637 7.9664 23.2449 10.8383 23.8801 14.6052H26.5741C25.9181 9.36689 21.4405 5.31079 16.0001 5.31079C10.5625 5.31079 6.08326 9.36689 5.42566 14.6052H8.12006Z"></path>-->
+<!--              <path-->
+<!--                  d="M23.88 17.2605C23.2448 21.0258 19.9636 23.8993 16 23.8993C12.0364 23.8993 8.75522 21.0258 8.12002 17.2605H5.42603C6.08323 22.4988 10.5624 26.5549 16 26.5549C21.4404 26.5549 25.918 22.4988 26.5744 17.2605H23.88Z"></path>-->
+<!--              <path-->
+<!--                  d="M15.9999 10.6221C13.0547 10.6221 10.6667 13 10.6667 15.9329C10.6667 18.8657 13.0547 21.2437 15.9999 21.2437C18.9463 21.2437 21.3331 18.8657 21.3331 15.9329C21.3331 13 18.9463 10.6221 15.9999 10.6221ZM15.9999 18.5885C14.5271 18.5885 13.3331 17.3995 13.3331 15.9329C13.3331 14.4663 14.5271 13.2773 15.9999 13.2773C17.4739 13.2773 18.6667 14.4663 18.6667 15.9329C18.6667 17.3995 17.4739 18.5885 15.9999 18.5885Z"></path>-->
+<!--            </svg>-->
+<!--            <h3 class="mb-1 text-lg text-white font-semibold uppercase">Spectacular team plan</h3>-->
+<!--            <p class="text-white">Fairly assigning daily tasks to your employees</p>-->
+<!--          </div>-->
+<!--        </div>-->
+<!--        <div class="w-full lg:w-1/3 py-10 px-8 text-center">-->
+<!--          <svg class="mx-auto mb-4 text-blue-300 w-8 h-8" fill="currentColor" viewbox="0 0 30 30"-->
+<!--               xmlns="http://www.w3.org/2000/svg">-->
+<!--            <path-->
+<!--                d="M15 0.043335H0.333374V14.9056C0.333374 23.1132 6.90037 29.7678 15 29.7678H29.6667V14.9056C29.6667 6.6979 23.0997 0.043335 15 0.043335ZM27.2221 27.2906H15C8.26107 27.2906 2.77794 21.7344 2.77794 14.9056V2.5205H15C21.739 2.5205 27.2221 8.07711 27.2221 14.9056V27.2906Z"></path>-->
+<!--            <path-->
+<!--                d="M15.0001 4.99731C9.60017 4.99731 5.22217 9.43369 5.22217 14.9056C5.22217 20.3775 9.60017 24.8139 15.0001 24.8139C20.4 24.8139 24.778 20.3775 24.778 14.9056C24.778 9.43369 20.4 4.99731 15.0001 4.99731ZM15.0001 22.3367C10.9491 22.3367 7.66673 19.0094 7.66673 14.9056C7.66673 10.8018 10.9491 7.47448 15.0001 7.47448C19.0499 7.47448 22.3334 10.8018 22.3334 14.9056C22.3334 19.0094 19.0499 22.3367 15.0001 22.3367Z"></path>-->
+<!--            <path-->
+<!--                d="M15 9.95166C12.3002 9.95166 10.1112 12.1698 10.1112 14.9056C10.1112 17.6414 12.3002 19.8596 15 19.8596C17.6997 19.8596 19.8887 17.6414 19.8887 14.9056C19.8887 12.1698 17.6997 9.95166 15 9.95166ZM15 17.3828C13.6499 17.3828 12.5554 16.2737 12.5554 14.9056C12.5554 13.5375 13.6499 12.4284 15 12.4284C16.35 12.4284 17.4445 13.5375 17.4445 14.9056C17.4445 16.2737 16.35 17.3828 15 17.3828Z"></path>-->
+<!--          </svg>-->
+<!--          <h3 class="mb-1 text-lg text-white font-semibold uppercase">Spectacular team plan</h3>-->
+<!--          <p class="text-white">Fairly assigning daily tasks to your employees</p>-->
+<!--        </div>-->
+<!--      </div>-->
+<!--    </section>-->
   </div>
 </template>
 
 <style>
+
+
+
+.form {
+
+}
+
+.user-not-found-card {
+  left: 50%;
+  top: 500px;
+  z-index: 1000;
+  transform: translateX(-50%)
+}
+
+.page-container {
+  min-height: 100vh;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background-color: #1B3954;
+
+  padding-bottom: 200px;
+
+}
+
+.bg-form {
+  background-color: #1B3954;
+  left: 50%;
+  top: 500px;
+  z-index: 1000;
+  transform: translateX(-50%);
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+
+.stroke {
+  -webkit-text-stroke: 2px #fff;
+  text-stroke: 2px #fff;
+  color: transparent;
+}
+
+/*  image clipping for the  cut-off */
+.clip-path-left {
+  clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Card and intro styles (from before): */
 .max-w-2xl {
   max-width: 800px;
 }
 
-/* Styling for markdown elements in form introduction */
-/* Links */
 .form-introduction a {
-  color: #3b82f6; /* blue-500 */
+  color: #3b82f6;
   text-decoration: underline;
   font-weight: 500;
   transition: color 0.2s ease;
 }
 
 .form-introduction a:hover {
-  color: #2563eb; /* blue-600 */
+  color: #2563eb;
 }
 
 .form-introduction a:visited {
-  color: #7c3aed; /* violet-600 */
+  color: #7c3aed;
 }
 
-/* Lists */
 .form-introduction ul {
   list-style-type: disc;
   padding-left: 1.5rem;
@@ -199,19 +358,8 @@ const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<
   margin: 0.75rem 0;
 }
 
-.form-introduction li > ul,
-.form-introduction li > ol {
-  margin-top: 0.25rem;
-  margin-bottom: 0.5rem;
-}
-
-/* Headings */
-.form-introduction h1,
-.form-introduction h2,
-.form-introduction h3,
-.form-introduction h4,
-.form-introduction h5,
-.form-introduction h6 {
+.form-introduction h1, .form-introduction h2, .form-introduction h3,
+.form-introduction h4, .form-introduction h5, .form-introduction h6 {
   font-weight: 600;
   line-height: 1.25;
   margin-top: 1.5rem;
@@ -230,24 +378,21 @@ const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<
   font-size: 1.125rem;
 }
 
-/* Paragraphs and spacing */
 .form-introduction p {
   margin-bottom: 0.75rem;
 }
 
-/* Blockquotes */
 .form-introduction blockquote {
-  border-left: 4px solid #e5e7eb; /* gray-200 */
+  border-left: 4px solid #e5e7eb;
   padding-left: 1rem;
   margin-left: 0;
   margin-right: 0;
   font-style: italic;
-  color: #4b5563; /* gray-600 */
+  color: #4b5563;
 }
 
-/* Code blocks and inline code */
 .form-introduction pre {
-  background-color: #f3f4f6; /* gray-100 */
+  background-color: #f3f4f6;
   border-radius: 0.375rem;
   padding: 1rem;
   overflow-x: auto;
@@ -255,36 +400,374 @@ const onFormSubmit = async ({ valid, values }: { valid: boolean; values: Record<
 }
 
 .form-introduction code {
-  background-color: #f3f4f6; /* gray-100 */
+  background-color: #f3f4f6;
   border-radius: 0.25rem;
   padding: 0.125rem 0.25rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.875em;
 }
 
-/* Tables */
 .form-introduction table {
   border-collapse: collapse;
   width: 100%;
   margin: 0.75rem 0;
 }
 
-.form-introduction th,
-.form-introduction td {
-  border: 1px solid #e5e7eb; /* gray-200 */
+.form-introduction th, .form-introduction td {
+  border: 1px solid #e5e7eb;
   padding: 0.5rem;
   text-align: left;
 }
 
 .form-introduction th {
-  background-color: #f9fafb; /* gray-50 */
+  background-color: #f9fafb;
   font-weight: 600;
 }
 
-/* Horizontal rule */
 .form-introduction hr {
   border: 0;
-  border-top: 1px solid #e5e7eb; /* gray-200 */
+  border-top: 1px solid #e5e7eb;
   margin: 1.5rem 0;
+}
+
+
+#dna {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 800px;
+  height: 240px;
+  margin-left: -400px;
+  margin-top: -120px;
+  perspective: 1000px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+#dna div {
+  position: relative;
+  top: 50%;
+  left: 60px;
+  width: 2px;
+  height: 160px;
+  margin-top: -80px;
+  background-color: rgba(255, 255, 255, 0.1);
+  float: left;
+  transform-style: preserve-3d;
+  margin-left: 20px;
+  animation: rotation 4s linear infinite;
+}
+
+#dna div::before,
+#dna div::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  height: 10px;
+  background-color: white;
+  border-radius: 5px;
+  animation: rotation 4s linear infinite reverse;
+  z-index: 1;
+}
+
+#dna div::before {
+  top: -10px;
+}
+
+#dna div::after {
+  bottom: -10px;
+}
+
+/* Animation keyframes */
+@keyframes rotation {
+  from {
+    transform: rotateX(0deg);
+  }
+  to {
+    transform: rotateX(359deg);
+  }
+}
+
+/* Stagger the animation for each div using nth-child */
+/* Every therd div is green */
+
+#dna div:nth-child(3n) {
+  background-color: #88eca0; /* Green */
+}
+
+#dna div:nth-child(7n) {
+  background-color: #e8d450; /* Green */
+}
+
+
+#dna div:nth-child(1) {
+  animation-delay: -4.35s;
+}
+
+#dna div:nth-child(2) {
+  animation-delay: -4.2s;
+}
+
+#dna div:nth-child(3) {
+  animation-delay: -4.05s;
+}
+
+#dna div:nth-child(4) {
+  animation-delay: -3.9s;
+}
+
+#dna div:nth-child(5) {
+  animation-delay: -3.75s;
+}
+
+#dna div:nth-child(6) {
+  animation-delay: -3.6s;
+}
+
+#dna div:nth-child(7) {
+  animation-delay: -3.45s;
+}
+
+#dna div:nth-child(8) {
+  animation-delay: -3.3s;
+}
+
+#dna div:nth-child(9) {
+  animation-delay: -3.15s;
+}
+
+#dna div:nth-child(10) {
+  animation-delay: -3s;
+}
+
+#dna div:nth-child(11) {
+  animation-delay: -2.85s;
+}
+
+#dna div:nth-child(12) {
+  animation-delay: -2.7s;
+}
+
+#dna div:nth-child(13) {
+  animation-delay: -2.55s;
+}
+
+#dna div:nth-child(14) {
+  animation-delay: -2.4s;
+}
+
+#dna div:nth-child(15) {
+  animation-delay: -2.25s;
+}
+
+#dna div:nth-child(16) {
+  animation-delay: -2.1s;
+}
+
+#dna div:nth-child(17) {
+  animation-delay: -1.95s;
+}
+
+#dna div:nth-child(18) {
+  animation-delay: -1.8s;
+}
+
+#dna div:nth-child(19) {
+  animation-delay: -1.65s;
+}
+
+#dna div:nth-child(20) {
+  animation-delay: -1.5s;
+}
+
+#dna div:nth-child(21) {
+  animation-delay: -1.35s;
+}
+
+#dna div:nth-child(22) {
+  animation-delay: -1.2s;
+}
+
+#dna div:nth-child(23) {
+  animation-delay: -1.05s;
+}
+
+#dna div:nth-child(24) {
+  animation-delay: -0.9s;
+}
+
+#dna div:nth-child(25) {
+  animation-delay: -0.75s;
+}
+
+#dna div:nth-child(26) {
+  animation-delay: -0.6s;
+}
+
+#dna div:nth-child(27) {
+  animation-delay: -0.45s;
+}
+
+#dna div:nth-child(28) {
+  animation-delay: -0.3s;
+}
+
+#dna div:nth-child(29) {
+  animation-delay: -0.15s;
+}
+
+#dna div:nth-child(30) {
+  animation-delay: 0s;
+}
+
+#dna div:nth-child(1)::before,
+#dna div:nth-child(1)::after {
+  animation-delay: -4.35s;
+}
+
+#dna div:nth-child(2)::before,
+#dna div:nth-child(2)::after {
+  animation-delay: -4.2s;
+}
+
+#dna div:nth-child(3)::before,
+#dna div:nth-child(3)::after {
+  animation-delay: -4.05s;
+}
+
+#dna div:nth-child(4)::before,
+#dna div:nth-child(4)::after {
+  animation-delay: -3.9s;
+}
+
+#dna div:nth-child(5)::before,
+#dna div:nth-child(5)::after {
+  animation-delay: -3.75s;
+}
+
+#dna div:nth-child(6)::before,
+#dna div:nth-child(6)::after {
+  animation-delay: -3.6s;
+}
+
+#dna div:nth-child(7)::before,
+#dna div:nth-child(7)::after {
+  animation-delay: -3.45s;
+}
+
+#dna div:nth-child(8)::before,
+#dna div:nth-child(8)::after {
+  animation-delay: -3.3s;
+}
+
+#dna div:nth-child(9)::before,
+#dna div:nth-child(9)::after {
+  animation-delay: -3.15s;
+}
+
+#dna div:nth-child(10)::before,
+#dna div:nth-child(10)::after {
+  animation-delay: -3s;
+}
+
+#dna div:nth-child(11)::before,
+#dna div:nth-child(11)::after {
+  animation-delay: -2.85s;
+}
+
+#dna div:nth-child(12)::before,
+#dna div:nth-child(12)::after {
+  animation-delay: -2.7s;
+}
+
+#dna div:nth-child(13)::before,
+#dna div:nth-child(13)::after {
+  animation-delay: -2.55s;
+}
+
+#dna div:nth-child(14)::before,
+#dna div:nth-child(14)::after {
+  animation-delay: -2.4s;
+}
+
+#dna div:nth-child(15)::before,
+#dna div:nth-child(15)::after {
+  animation-delay: -2.25s;
+}
+
+#dna div:nth-child(16)::before,
+#dna div:nth-child(16)::after {
+  animation-delay: -2.1s;
+}
+
+#dna div:nth-child(17)::before,
+#dna div:nth-child(17)::after {
+  animation-delay: -1.95s;
+}
+
+#dna div:nth-child(18)::before,
+#dna div:nth-child(18)::after {
+  animation-delay: -1.8s;
+}
+
+#dna div:nth-child(19)::before,
+#dna div:nth-child(19)::after {
+  animation-delay: -1.65s;
+}
+
+#dna div:nth-child(20)::before,
+#dna div:nth-child(20)::after {
+  animation-delay: -1.5s;
+}
+
+#dna div:nth-child(21)::before,
+#dna div:nth-child(21)::after {
+  animation-delay: -1.35s;
+}
+
+#dna div:nth-child(22)::before,
+#dna div:nth-child(22)::after {
+  animation-delay: -1.2s;
+}
+
+#dna div:nth-child(23)::before,
+#dna div:nth-child(23)::after {
+  animation-delay: -1.05s;
+}
+
+#dna div:nth-child(24)::before,
+#dna div:nth-child(24)::after {
+  animation-delay: -0.9s;
+}
+
+#dna div:nth-child(25)::before,
+#dna div:nth-child(25)::after {
+  animation-delay: -0.75s;
+}
+
+#dna div:nth-child(26)::before,
+#dna div:nth-child(26)::after {
+  animation-delay: -0.6s;
+}
+
+#dna div:nth-child(27)::before,
+#dna div:nth-child(27)::after {
+  animation-delay: -0.45s;
+}
+
+#dna div:nth-child(28)::before,
+#dna div:nth-child(28)::after {
+  animation-delay: -0.3s;
+}
+
+#dna div:nth-child(29)::before,
+#dna div:nth-child(29)::after {
+  animation-delay: -0.15s;
+}
+
+#dna div:nth-child(30)::before,
+#dna div:nth-child(30)::after {
+  animation-delay: 0s;
 }
 </style>

@@ -3,7 +3,7 @@
     <DynamicFormLabel :label="field.label" :required="field.required" />
 
     <div v-if="field.description" 
-    class="dynamic-form-description text-gray-600 text-sm mb-2" 
+    class="dynamic-form-description  mb-2 inline-block text-sm text-gray-500"
     v-html="processedDescription"></div>
 
     <DynamicFormControl

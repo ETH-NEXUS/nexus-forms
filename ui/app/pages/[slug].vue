@@ -204,7 +204,8 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
           <div v-if="loadError" class="mb-4 rounded bg-red-100 p-4 text-red-800">{{ loadError }}</div>
           <div v-else>
             <div v-if="formStore.form" class="mb-5">
-              <h1 class="uppercase text-blue-400 font-semibold tracking-widest mb-10 text-center">{{ formStore.form.title }}</h1>
+              <h1 class="uppercase text-blue-400 font-semibold tracking-widest mb-10 text-center">
+                {{ formStore.form.title }}</h1>
               <div v-if="formStore.form.introduction" class="mb-6 text-gray-400 form-introduction"
                    v-html="processedIntroduction"></div>
               <span class="text-sm text-gray-400"><span class="ml-1 text-red-500">*</span> = Required fields</span>
@@ -232,7 +233,7 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
 
 
 .form {
-background: linear-gradient(120deg, #1a4973 40%, #496da8 80%, #70a0de 100%);
+  background: linear-gradient(120deg, #1a4973 40%, #496da8 80%, #70a0de 100%);
 }
 
 .user-not-found-card {

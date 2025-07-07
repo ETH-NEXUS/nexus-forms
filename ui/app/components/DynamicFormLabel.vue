@@ -1,5 +1,5 @@
 <template>
-  <label class="dynamic-form-label flex flex-row  mb-1 text-xl font-bold font-heading text-blue-800">
+  <label class="dynamic-form-label flex flex-row  mb-1 text-xl font-bold font-heading text-blue-400">
     <span v-html="label"></span>
     <span v-if="required" class="text-red-500 ml-1">*</span>
   </label>

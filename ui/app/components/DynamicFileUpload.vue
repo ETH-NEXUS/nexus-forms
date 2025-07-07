@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <Toast />
-    <p class="mb-2 text-sm text-gray-600">
+    <p class="mb-2 text-sm text-gray-500">
       Allowed extensions:
       {{ getAllowedExtensionsDisplay() }}
     </p>

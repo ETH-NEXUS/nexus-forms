@@ -1,24 +1,21 @@
 <script lang="ts" setup>
 import {computed, onMounted, reactive, ref} from 'vue';
-import {useRoute, useRouter} from 'vue-router';
+import {useRoute} from 'vue-router';
 import {z} from 'zod';
 import {useFormStore} from '~/stores/form';
 import {useToast} from 'primevue/usetoast';
 
-onMounted(async () => {
-  await coreStore.fetchUser();
-});
-
 const coreStore = useCoreStore();
 const formStore = useFormStore();
 const route = useRoute();
-const router = useRouter();
 const toast = useToast();
 
-const slug = route.params.slug;
+const slug = route.params.slug as string;
 const loading = ref(false);
 const submissionSuccess = ref(false);
-const loadError = ref<string | null>(null);
+const initializing = ref(true);
+const retryCount = ref(0);
+const maxRetries = 3;
 
 // Process introduction to make links open in new tabs
 const processedIntroduction = computed(() => {
@@ -78,11 +75,24 @@ const mapControlType = (question: any) => {
   }
 };
 
-onMounted(async () => {
+const initializeForm = async () => {
   try {
+    // First ensure user is loaded
+    if (!coreStore.user && !coreStore.loading) {
+      await coreStore.fetchUser();
+    }
+
+    // Clear any previous form errors
+    formStore.clearError();
+
+    // Fetch the form
     await formStore.fetchForm(slug);
 
+    // Setup form fields if form was loaded successfully
     if (formStore.form?.questions) {
+      // Clear existing fields
+      Object.keys(fields).forEach(key => delete fields[key]);
+
       formStore.form.questions.forEach((question: any) => {
         const fieldDef: Record<string, any> = {
           groupId: `group_${question.id}`,
@@ -105,32 +115,67 @@ onMounted(async () => {
       });
     }
   } catch (error: any) {
-    loadError.value = error.message || 'An error occurred while loading the form.';
-    // toast.add({ severity: 'error', summary: 'Error', detail: loadError.value });
+    // Error is already handled by the store and stored in formStore.error
+    console.error('Failed to initialize form:', error);
+  } finally {
+    initializing.value = false;
   }
-});
+};
+
+const retryInitialization = async () => {
+  if (retryCount.value < maxRetries) {
+    retryCount.value++;
+    initializing.value = true;
+    await initializeForm();
+  }
+};
 
 const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<string, any> }) => {
   if (valid) {
     loading.value = true;
+    formStore.clearError();
+
     try {
       await formStore.submitAnswers(slug, values);
       submissionSuccess.value = true;
-      //toast.add({ severity: 'success', summary: 'Success', detail: 'Form submitted successfully!' });
+      toast.add({
+        severity: 'success',
+        summary: 'Success',
+        detail: 'Form submitted successfully!'
+      });
     } catch (error: any) {
-      //toast.add({ severity: 'error', summary: 'Error', detail: error.message });
+      toast.add({
+        severity: 'error',
+        summary: 'Submission Failed',
+        detail: formStore.error?.message || 'Failed to submit form. Please try again.'
+      });
     } finally {
       loading.value = false;
     }
   } else {
-    toast.add({severity: 'error', summary: 'Error', detail: 'Please fill in all required fields.'});
+    toast.add({
+      severity: 'error',
+      summary: 'Validation Error',
+      detail: 'Please fill in all required fields correctly.'
+    });
   }
 };
+
+// Computed properties for different states
+const isUserLoading = computed(() => coreStore.loading);
+const isFormLoading = computed(() => formStore.loading || initializing.value);
+const hasUserError = computed(() => !!coreStore.error);
+const hasFormError = computed(() => !!formStore.error);
+const isUserAuthenticated = computed(() => coreStore.isAuthenticated);
+const isUserAdmin = computed(() => coreStore.isAdmin);
+
+onMounted(async () => {
+  await initializeForm();
+});
 </script>
 
 <template>
   <div class="page-container">
-    <UserHeader/>
     <section class="relative pb-40 overflow-hidden bg" x-data="{ mobileNavOpen: false }">
       <nav class="relative py-8 px-4 lg:px-10 z-10">
         <div class="flex justify-between items-center">
@@ -173,7 +218,7 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
           <div></div>
           <div></div>
         </div>
-<!--                End of dna spiral animation-->
+        <!--                End of dna spiral animation-->
       </div>
       <img alt=""
            class="hidden lg:block absolute bottom-0 right-0 lg:w-3/5 h-screen -mr-28 object-cover clip-path-left"
@@ -184,42 +229,69 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
           <h2 class="mt-16 mb-8 text-5xl lg:text-7xl text-white font-bold opacity-90">NEXUS onboarding form</h2>
         </div>
       </div>
-
-
     </section>
-    <div v-if="!coreStore.user"
-         class="absolute user-not-found-card container px-4 mx-auto text-center max-w-2xl -mt-20 p-8 bg-white rounded-2xl shadow-xl">
-      <div class="bg-white  max-w-2xl mx-auto">
-        <span class="font-semibold text-blue-400 uppercase">404</span>
-        <h2 class="mb-3 text-4xl font-bold font-heading text-blue-800">User not found</h2>
-        <p class="max-w-sm mx-auto mb-5 text-lg text-gray-500 leading-loose">Please use the invite link to access
-          this form</p>
+
+    <!-- Loading state -->
+    <div v-if="isUserLoading || isFormLoading" class="mx-auto my-5 max-w-2xl rounded-lg bg-white p-6 text-center shadow-md">
+      <div class="flex items-center justify-center space-x-2">
+        <div class="animate-spin h-5 w-5 border-2 border-blue-600 border-t-transparent rounded-full"></div>
+        <span class="text-gray-600">Loading...</span>
       </div>
     </div>
 
-    <section v-if="coreStore.user" class="absolute bg-form pb-40">
+    <!-- User authentication error -->
+    <ErrorDisplay
+        v-else-if="hasUserError"
+        :error="coreStore.error"
+        @retry="coreStore.fetchUser()"
+    />
+
+    <!-- User not authenticated -->
+    <div v-else-if="!isUserAuthenticated" class="mx-auto my-5 max-w-2xl rounded-lg bg-white p-6 text-center shadow-md">
+      <div class="flex items-center justify-center mb-4">
+        <i class="pi pi-sign-in text-3xl text-orange-500 mr-3"></i>
+        <h3 class="text-lg font-semibold text-gray-800">Authentication Required</h3>
+      </div>
+      <p class="text-gray-700 mb-4">Please use the invite link to access this form.</p>
+      <div class="p-3 bg-blue-50 border-l-4 border-blue-400">
+        <p class="text-sm text-blue-700">
+          <i class="pi pi-info-circle mr-1"></i>
+          Each form invitation is personalized and contains authentication credentials.
+        </p>
+      </div>
+    </div>
+
+    <!-- Form error -->
+    <ErrorDisplay
+        v-else-if="hasFormError"
+        :error="formStore.error"
+        @retry="retryInitialization()"
+    />
+
+    <!-- Form content -->
+    <section v-else-if="formStore.form" class="absolute bg-form pb-40">
       <div class="max-w-2xl mx-auto -mt-20 p-8 bg-white rounded-2xl shadow-xl relative z-30 form">
         <div>
           <Toast/>
-          <div v-if="loadError" class="mb-4 rounded bg-red-100 p-4 text-red-800">{{ loadError }}</div>
-          <div v-else>
-            <div v-if="formStore.form" class="mb-5">
-              <h1 class="uppercase text-blue-50 font-semibold tracking-widest mb-10 text-center">
-                {{ formStore.form.title }}</h1>
-              <div v-if="formStore.form.introduction" class="mb-6 text-gray-400 form-introduction"
-                   v-html="processedIntroduction"></div>
-              <span class="text-sm text-gray-400"><span class="ml-1 text-red-500">*</span> = Required fields</span>
-            </div>
-            <div v-if="submissionSuccess" class="rounded bg-green-100 p-4 text-green-800">Your submission was
-              successful!
-            </div>
-            <DynamicForm v-if="!submissionSuccess && Object.keys(fields).length" :fields="fields"
-                         @submit="onFormSubmit">
-              <template #submit>
-                <DynamicFormSubmit :loading="loading" class="mt-6" label="Submit"/>
-              </template>
-            </DynamicForm>
+          <!-- Form header -->
+          <div v-if="formStore.form" class="mb-5">
+            <h1 class="uppercase text-blue-50 font-semibold tracking-widest mb-10 text-center">
+              {{ formStore.form.title }}</h1>
+            <div v-if="formStore.form.introduction" class="mb-6 text-gray-400 form-introduction"
+                 v-html="processedIntroduction"></div>
+            <span class="text-sm text-gray-400"><span class="ml-1 text-red-500">*</span> = Required fields</span>
           </div>
+          <div v-if="submissionSuccess" class="rounded bg-green-100 p-4 text-green-800">Your submission was
+            successful!
+          </div>
+
+          <!-- Dynamic form -->
+          <DynamicForm v-if="!submissionSuccess && Object.keys(fields).length" :fields="fields"
+                       @submit="onFormSubmit">
+            <template #submit>
+              <DynamicFormSubmit :loading="loading" class="mt-6" label="Submit"/>
+            </template>
+          </DynamicForm>
         </div>
       </div>
     </section>
@@ -229,7 +301,6 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
 </template>
 
 <style>
-
 
 
 .form {

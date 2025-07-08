@@ -10,7 +10,7 @@ class CurrentUserView(APIView):
 
     def get(self, request, format=None):
         user = request.user
-        return Response({'username': user.username, 'email': user.email})
+        return Response({'username': user.username, 'email': user.email, 'is_staff': user.is_staff})
 
 
 def admin_protected_media(request, path, document_root=None):

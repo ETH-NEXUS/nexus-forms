@@ -20,6 +20,10 @@ const updateDarkMode = () => {
   isDarkMode.value = coreStore.isDarkMode ? 'true' : 'false';
   coreStore.setDarkMode(coreStore.isDarkMode);
 };
+
+onMounted(async () => {
+  await coreStore.fetchUser();
+});
 </script>
 
 <template>

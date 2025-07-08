@@ -4,6 +4,7 @@
     v-model="modelValue"
     v-bind="restProps"
     :field-data="fieldData"
+    class="py-4 pl-6 mb-2 text-sm placeholder-blue-400 text-blue-400 "
   />
 </template>
 
@@ -52,3 +53,20 @@ const modelValue = computed({
   }
 })
 </script>
+
+<style scoped>
+
+input {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  background: linear-gradient(120deg, #1a4973 40%, #496da8 80%, #70a0de 100%);
+  color: #ffffff;
+
+}
+
+
+
+
+</style>
+
+

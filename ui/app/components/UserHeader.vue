@@ -14,4 +14,17 @@ onMounted(async () => {
 });
 </script>
 
-<style scoped></style>
+<style scoped>
+
+.user-header {
+  background-color: transparent;
+  position: fixed;
+  top: 10px;
+  right: 0;
+  z-index: 1000;
+  color: white;
+
+}
+
+
+</style>

@@ -1,7 +1,7 @@
 <template>
   <div class="card">
     <Toast />
-    <p class="mb-2 text-sm text-gray-600">
+    <p class="mb-2 text-sm text-gray-300">
       Allowed extensions:
       {{ getAllowedExtensionsDisplay() }}
     </p>
@@ -13,10 +13,11 @@
       customUpload
       :auto="false"
       @select="onSelectedFiles"
+      class="w-full"
     >
       <template #header="{ chooseCallback, clearCallback, files: fuFiles }">
         <div class="flex flex-wrap items-center justify-start gap-2">
-          <Button @click="chooseCallback()" icon="pi pi-cloud-upload" rounded outlined severity="secondary" />
+          <Button @click="chooseCallback()" icon="pi pi-cloud-upload text-gray-100" rounded outlined severity="secondary" />
           <Button
             @click="clearCallback()"
             icon="pi pi-times"
@@ -29,7 +30,7 @@
       </template>
 
       <template #content="{ files: fuFiles }">
-        <div class="flex flex-col gap-2 pt-4" v-if="fuFiles && fuFiles.length > 0">
+        <div class="flex flex-col gap-2 pt-4 " v-if="fuFiles && fuFiles.length > 0">
           <h5>Selected Files</h5>
           <div class="flex flex-wrap gap-4">
             <div
@@ -48,9 +49,9 @@
       </template>
 
       <template #empty>
-        <div class="flex flex-col items-center justify-center opacity-40">
-          <i class="pi pi-cloud-upload rounded-full border-2 p-8 text-4xl text-muted-color" />
-          <p class="mb-0 mt-6">Drag and drop files</p>
+        <div class="flex flex-col items-center justify-center opacity-40 bg-transparent">
+          <i class="pi pi-cloud-upload rounded-full border-2 p-8 text-4xl  text-gray-100" />
+          <p class="mb-0 mt-6 text-gray-100">Drag and drop files</p>
         </div>
       </template>
     </FileUpload>
@@ -155,8 +156,22 @@ const getAllowedExtensionsAccept = (): string | undefined => {
 
 <style scoped>
 .card {
-  padding: 1rem;
-  border: 1px solid #e2e8f0;
+
+  padding-right: 1rem;
+border: 1px solid #cbd5e1;
   border-radius: 0.5rem;
+  background: linear-gradient(120deg, #1a4973 40%, #496da8 80%, #70a0de 100%);
+
 }
+
+.bg-gradient {
+  background: linear-gradient(120deg, #1a4973 40%, #496da8 80%, #70a0de 100%);
+}
+
+.p-fileupload {
+  background: transparent;
+  border: none;
+}
+
+
 </style>

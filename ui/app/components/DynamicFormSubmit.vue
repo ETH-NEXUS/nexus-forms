@@ -2,7 +2,7 @@
   <div class="w-full flex justify-end">
     <button
       :disabled="loading"
-      class="dynamic-form-submit rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+      class="dynamic-form-submit inline-block mb-4 py-5 text-sm text-blue-800 uppercase font-bold btn bg-yellow-500 hover:bg-yellow-400 transition duration-200"
       type="submit"
     >
       <slot>Submit</slot>
@@ -18,3 +18,12 @@ const props = defineProps({
   },
 });
 </script>
+
+<style scoped>
+
+.btn {
+  width: 50%;
+  margin: 0 auto;
+}
+
+</style>

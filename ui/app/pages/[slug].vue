@@ -139,7 +139,7 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
           </a>
         </div>
       </nav>
-      <div class="absolute top-0 bottom-20 -left-1/4 -right-1/4 flex items-center justify-center">
+      <div class="dna flex items-center justify-center">
         <!--        The dna spiral animation -->
         <div id="dna">
           <div></div>
@@ -173,15 +173,15 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
           <div></div>
           <div></div>
         </div>
-        <!--        End of dna spiral animation-->
+<!--                End of dna spiral animation-->
       </div>
       <img alt=""
            class="hidden lg:block absolute bottom-0 right-0 lg:w-3/5 h-screen -mr-28 object-cover clip-path-left"
            src="/assets/dna.jpeg"/>
       <div class="relative z-10 container px-4 mx-auto">
         <div class="max-w-4xl pt-20">
-          <p class="max-w-sm text-lg text-white">Optimizing treatment selection</p>
-          <h2 class="mt-8 mb-8 text-5xl lg:text-7xl text-white font-bold">NEXUS onboarding form</h2>
+          <p class="max-w-3xl text-3xl uppercase text-blue-400 font-bold">Empowering medical research collaboration</p>
+          <h2 class="mt-16 mb-8 text-5xl lg:text-7xl text-white font-bold opacity-90">NEXUS onboarding form</h2>
         </div>
       </div>
 
@@ -204,7 +204,7 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
           <div v-if="loadError" class="mb-4 rounded bg-red-100 p-4 text-red-800">{{ loadError }}</div>
           <div v-else>
             <div v-if="formStore.form" class="mb-5">
-              <h1 class="uppercase text-blue-400 font-semibold tracking-widest mb-10 text-center">
+              <h1 class="uppercase text-blue-50 font-semibold tracking-widest mb-10 text-center">
                 {{ formStore.form.title }}</h1>
               <div v-if="formStore.form.introduction" class="mb-6 text-gray-400 form-introduction"
                    v-html="processedIntroduction"></div>
@@ -233,7 +233,8 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
 
 
 .form {
-  background: linear-gradient(120deg, #1a4973 40%, #496da8 80%, #70a0de 100%);
+  background: linear-gradient(120deg, #1f4f7a 40%, #496da8 80%, #70a0de 100%);
+  opacity: 0.77;
 }
 
 .user-not-found-card {
@@ -381,17 +382,19 @@ const onFormSubmit = async ({valid, values}: { valid: boolean; values: Record<st
 }
 
 
+/* DNA Spiral Animation Styles */
+
+
 #dna {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 800px;
-  height: 240px;
-  margin-left: -400px;
-  margin-top: -120px;
-  perspective: 1000px;
+  top: 25%;
+  left: 20%;
+  width: 900px;
+  height: 100px;
+  perspective: 500px;
   z-index: 1;
   pointer-events: none;
+  opacity: 0.3;
 }
 
 #dna div {

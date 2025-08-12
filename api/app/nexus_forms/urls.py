@@ -24,7 +24,7 @@ from core import views
 from forms.views import FormRetrieveView, SubmissionCreateView
 from registration import views
 from forms import views
-from core.views import CurrentUserView, admin_protected_media
+from core.views import CurrentUserView, admin_protected_media, download_static_file
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -33,6 +33,7 @@ urlpatterns = [
     path('api/v1/forms/slug/<slug:slug>/', FormRetrieveView.as_view(), name='form-detail'),
     path('api/v1/submission/', SubmissionCreateView.as_view(), name='submission-create'),
     path('api/v1/users/me/', CurrentUserView.as_view(), name='current-user'),
+    path('download/<str:filename>/', download_static_file, name='download-file'),
 ]
 
 

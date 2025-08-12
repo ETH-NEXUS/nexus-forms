@@ -17,6 +17,7 @@ export default defineNuxtConfig({
       '/admin': 'http://api:5000/admin',
       '/media': 'http://api:5000/media',
       '/static': 'http://api:5000/static',
+      '/download': 'http://api:5000/download',
     },
   },
   routeRules: {

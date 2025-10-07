@@ -19,7 +19,7 @@
         <div class="flex flex-wrap items-center justify-start gap-2">
           <Button @click="chooseCallback()" icon="pi pi-cloud-upload text-gray-100" rounded outlined severity="secondary" />
           <Button
-            @click="clearCallback()"
+            @click="() => { clearCallback(); onClearFiles(); }"
             icon="pi pi-times"
             rounded
             outlined
@@ -29,12 +29,12 @@
         </div>
       </template>
 
-      <template #content="{ files: fuFiles }">
-        <div class="flex flex-col gap-2 pt-4 " v-if="fuFiles && fuFiles.length > 0">
+      <template #content>
+        <div class="flex flex-col gap-2 pt-4 " v-if="files.length > 0">
           <h5>Selected Files</h5>
           <div class="flex flex-wrap gap-4">
             <div
-              v-for="(file, index) in fuFiles"
+              v-for="(file, index) in files"
               :key="file.name + file.type + file.size"
               class="flex flex-col items-center gap-2 rounded border p-4"
             >
@@ -88,26 +88,71 @@ interface FileWithObjectURL extends File {
 }
 
 const onSelectedFiles = (event: { files: FileWithObjectURL[] }) => {
-  // Process files to handle special file types
-  const processedFiles = event.files.map((file: FileWithObjectURL) => {
-    // Check if this is a .pub file (SSH public key)
-    if (file.name.endsWith('.pub')) {
-      // Create a new File object with the correct MIME type
-      const modifiedFile = new File(
-        [file],
-        file.name,
-        { type: 'application/x-ssh-key' }
-      ) as FileWithObjectURL;
-      
-      // Copy over the objectURL for display purposes
+  // Derive allowed lists
+  const allowed = Array.isArray(props.fieldData?.allowedFileTypes)
+    ? (props.fieldData!.allowedFileTypes as string[])
+    : null;
+
+  let candidateFiles: FileWithObjectURL[] = event.files;
+
+  if (allowed && allowed.length) {
+    const allowedExts = allowed
+      .map((t) => (t === 'application/x-ssh-key' ? '.pub' : t))
+      .filter((t) => t.startsWith('.'))
+      .map((t) => t.toLowerCase());
+
+    const allowedMimes = allowed
+      .filter((t) => t.includes('/'))
+      .map((t) => t.toLowerCase());
+
+    const [valid, invalid] = candidateFiles.reduce<[
+      FileWithObjectURL[],
+      FileWithObjectURL[]
+    ]>((acc, f) => {
+      const ext = '.' + (f.name.split('.').pop() || '').toLowerCase();
+      const type = (f.type || '').toLowerCase();
+
+      const isExtAllowed = allowedExts.includes(ext);
+      const isMimeAllowed = allowedMimes.includes(type);
+
+      if (isExtAllowed || isMimeAllowed) acc[0].push(f);
+      else acc[1].push(f);
+      return acc;
+    }, [[], []]);
+
+    if (invalid.length) {
+      toast.add({
+        severity: 'warn',
+        summary: 'Invalid file type',
+        detail: `Only ${getAllowedExtensionsDisplay()} allowed. Removed: ${invalid
+          .map((f) => f.name)
+          .join(', ')}`,
+        life: 5000,
+      });
+    }
+
+    candidateFiles = valid;
+  }
+
+  // Normalize .pub files to a consistent MIME type for downstream handling
+  const processedFiles = candidateFiles.map((file: FileWithObjectURL) => {
+    if (file.name.toLowerCase().endsWith('.pub')) {
+      const modifiedFile = new File([file], file.name, {
+        type: 'application/x-ssh-key',
+      }) as FileWithObjectURL;
       modifiedFile.objectURL = file.objectURL;
       return modifiedFile;
     }
     return file;
   });
-  
+
   files.value = processedFiles;
   emit('update:modelValue', processedFiles);
+};
+
+const onClearFiles = () => {
+  files.value = [];
+  emit('update:modelValue', []);
 };
 
 watch(
@@ -129,8 +174,11 @@ const formatSize = (bytes: number) => {
 
 // Convert MIME type to file extension
 const convertTypeToExtension = (type: string): string => {
+  if (!type) return '';
   if (type === 'application/x-ssh-key') return '.pub';
-  return '.' + type.split('/')[1];
+  if (type.startsWith('.')) return type.toLowerCase();
+  if (type.includes('/')) return '.' + type.split('/')[1];
+  return type.startsWith('.') ? type.toLowerCase() : `.${type.toLowerCase()}`;
 };
 
 // Get formatted display of allowed extensions
@@ -149,7 +197,11 @@ const getAllowedExtensionsAccept = (): string | undefined => {
     return undefined;
   }
   return props.fieldData.allowedFileTypes
-    .map((type: string) => type === 'application/x-ssh-key' ? convertTypeToExtension(type) : type)
+    .map((type: string) => {
+      if (type === 'application/x-ssh-key') return convertTypeToExtension(type);
+      if (type.startsWith('.')) return type.toLowerCase();
+      return type;
+    })
     .join(',');
 };
 </script>

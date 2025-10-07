@@ -1,4 +1,5 @@
 import json
+import mimetypes
 from abc import ABC
 
 from rest_framework import serializers
@@ -114,21 +115,60 @@ class SubmissionSerializer(serializers.ModelSerializer):
             file_field_name = f'files.{question_id}'
             if request.FILES:
                 for file in request.FILES.getlist(file_field_name):
-                    file_mime_type = file.content_type  # e.g. "image/png"
+                    incoming_mime = (getattr(file, 'content_type', None) or '').lower()  # e.g. "image/png"
+                    guessed_mime = (mimetypes.guess_type(file.name)[0] or '').lower()
+
+                    # Normalize allowed types to a set of MIME strings
+                    allowed_items = question.allowed_file_types or []
+                    allowed_mimes = set()
+                    for item in allowed_items:
+                        item = (item or '').lower()
+                        if not item:
+                            continue
+                        if item.startswith('.'):
+                            # Convert extension to MIME; special-case .pub
+                            if item == '.pub':
+                                allowed_mimes.add('application/x-ssh-key')
+                            else:
+                                mapped = mimetypes.types_map.get(item)
+                                if mapped:
+                                    allowed_mimes.add(mapped.lower())
+                        elif '/' in item:
+                            allowed_mimes.add(item)
 
                     # Validate against allowed file types if the question is of type 'file'
-                    if question.type == 'file':
-                        allowed_types = question.allowed_file_types  # List of allowed MIME types
-                        if allowed_types and file_mime_type not in allowed_types:
+                    if question.type == 'file' and allowed_mimes:
+                        if (incoming_mime not in allowed_mimes) and (guessed_mime not in allowed_mimes):
+                            # Build a user-friendly message of allowed types (prefer extensions)
+                            allowed_display = []
+                            for m in sorted(allowed_mimes):
+                                if m == 'application/x-ssh-key':
+                                    allowed_display.append('.pub')
+                                else:
+                                    ext = mimetypes.guess_extension(m)
+                                    allowed_display.append(ext if ext else m)
                             raise serializers.ValidationError({
-                                "answers": f"File type {file_mime_type} is not allowed for question ID {question_id}."
+                                "answers": f"Invalid file type for question ID {question_id}. Allowed: {', '.join(allowed_display)}."
                             })
 
-                    # Map MIME type to the one-character code
-                    type_code = AnswerAttachment.TYPE_CHOICES_VALUE_TO_KEY.get(file_mime_type)
+                    # Choose effective MIME for storage/mapping
+                    effective_mime = incoming_mime or guessed_mime
+                    if allowed_mimes:
+                        # Prefer the variant that is explicitly allowed
+                        if incoming_mime in allowed_mimes:
+                            effective_mime = incoming_mime
+                        elif guessed_mime in allowed_mimes:
+                            effective_mime = guessed_mime
+
+                    # Map MIME type to the one-character code, with fallback to guessed MIME
+                    type_code = AnswerAttachment.TYPE_CHOICES_VALUE_TO_KEY.get(effective_mime)
+                    if not type_code and guessed_mime:
+                        type_code = AnswerAttachment.TYPE_CHOICES_VALUE_TO_KEY.get(guessed_mime)
+                    if not type_code and incoming_mime:
+                        type_code = AnswerAttachment.TYPE_CHOICES_VALUE_TO_KEY.get(incoming_mime)
                     if not type_code:
                         raise serializers.ValidationError({
-                            "answers": f"Unsupported file type {file_mime_type} for question ID {question_id}."
+                            "answers": f"Unsupported file type for question ID {question_id}."
                         })
 
                     # Save the attachment

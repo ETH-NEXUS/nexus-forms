@@ -209,26 +209,89 @@ class FormAdmin(SimpleHistoryAdmin, ModelAdmin, CustomAdminMixin):
         super().save_related(request, form, formsets, change)
 
 
-class AnswerInline(TabularInline):
-    """ Inline to display Answers inside a Submission """
-    model = Submission.answers.through  # ManyToMany relationship
-    extra = 0
-    can_delete = False
-    fields = ['get_question', 'answer_value']  # Only show question and answer value
-    autocomplete_fields = ['answer']  # Enable autocomplete for large datasets
+class AnswerInlineForm(forms.ModelForm):
+    """Custom form for editing submission answers"""
+    answer_value = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={
+            'rows': 2,
+            'class': 'border bg-white font-medium min-w-20 rounded-md shadow-sm text-font-default-light text-sm focus:ring focus:ring-primary-300 focus:border-primary-600 focus:outline-none dark:bg-gray-900 dark:border-gray-700 dark:text-font-default-dark dark:focus:border-primary-600 dark:focus:ring-primary-700 dark:focus:ring-opacity-50 px-3 py-2 w-full',
+            'placeholder': 'Enter answer value'
+        }),
+        help_text='Enter or edit the answer value here'
+    )
 
-    def get_readonly_fields(self, request, obj=None):
-        """ Make answers readonly to avoid unintended edits from SubmissionAdmin """
-        return ['get_question', 'answer_value']
+    class Meta:
+        model = Submission.answers.through
+        fields = ['answer']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # If this is an existing answer, pre-populate the answer_value field
+        if self.instance and self.instance.pk and hasattr(self.instance, 'answer'):
+            answer = self.instance.answer
+            # Handle different answer types
+            if answer.question.type == 'file':
+                self.initial['answer_value'] = 'File uploaded (edit in Answer admin)'
+                self.fields['answer_value'].widget.attrs['readonly'] = True
+            else:
+                self.initial['answer_value'] = str(answer.value) if answer.value is not None else ''
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+
+        # Update the answer value if it was changed
+        answer_value = self.cleaned_data.get('answer_value', '')
+        if answer_value and hasattr(instance, 'answer') and instance.answer:
+            answer = instance.answer
+            # Skip file type questions
+            if answer.question.type != 'file':
+                # Try to convert to appropriate type based on question type
+                question_type = answer.question.type
+                if question_type == 'integer':
+                    try:
+                        answer.value = int(answer_value)
+                    except ValueError:
+                        answer.value = answer_value
+                elif question_type == 'float':
+                    try:
+                        answer.value = float(answer_value)
+                    except ValueError:
+                        answer.value = answer_value
+                elif question_type == 'boolean':
+                    answer.value = answer_value.lower() in ['true', '1', 'yes', 'on']
+                else:
+                    answer.value = answer_value
+                answer.save()
+
+        if commit:
+            instance.save()
+        return instance
+
+
+class AnswerInline(TabularInline):
+    """ Inline to display and edit Answers inside a Submission """
+    model = Submission.answers.through
+    form = AnswerInlineForm
+    extra = 0
+    can_delete = True
+    fields = ['get_question', 'answer_value', 'view_answer_link']
+    readonly_fields = ['get_question', 'view_answer_link']
+    autocomplete_fields = ['answer']
 
     def get_question(self, obj):
-        """ Display the related question for each answer """
-        return obj.answer.question.label
+        """ Display the related question """
+        if obj and obj.answer:
+            return obj.answer.question.label
+        return '-'
 
     get_question.short_description = 'Question'
 
-    def answer_value(self, obj):
-        """ Show the actual answer value or file link with a link to the answer object """
+    def view_answer_link(self, obj):
+        """ Show the actual answer value or file link """
+        if not obj or not obj.pk or not obj.answer:
+            return '-'
+
         answer = obj.answer
         # Get the admin URL for the answer object
         answer_admin_url = reverse('admin:forms_answer_change', args=[answer.id])
@@ -237,17 +300,14 @@ class AnswerInline(TabularInline):
             attachments = answer.answer_attachments.all()
             if attachments:
                 links = [f'<a href="{att.value.url}" target="_blank">{att.value.name}</a>' for att in attachments]
-                return mark_safe(f'<a href="{answer_admin_url}">' + '<br>'.join(links) + '</a>')
+                return mark_safe(f'<a href="{answer_admin_url}">[Edit Files]</a><br>' + '<br>'.join(links))
+            return mark_safe(f'<a href="{answer_admin_url}">[No files - Edit in Answer admin]</a>')
 
-        # For non-file answers, wrap the value in a link to the answer admin page
-        return mark_safe(f'<a href="{answer_admin_url}">{answer.value}</a>')
+        # For non-file answers, show the value
+        display_value = str(answer.value) if answer.value is not None else '<em>Empty</em>'
+        return mark_safe(f'{display_value} <a href="{answer_admin_url}" style="font-size: 0.9em;">[View Details]</a>')
 
-    answer_value.short_description = 'Answer'
-    answer_value.allow_tags = True
-
-    def has_change_permission(self, request, obj=None):
-        """ Disable editing of answer objects """
-        return False
+    view_answer_link.short_description = 'Current Value'
 
 
 @admin.register(Submission)
@@ -256,7 +316,6 @@ class SubmissionAdmin(SimpleHistoryAdmin, ModelAdmin):
     list_filter = ('form', 'submitted_at')
     search_fields = ('user__username', 'form__title')
     inlines = [AnswerInline]
-    exclude = ('answers',)
 
     # Ensure this model is visible in the admin
     def get_model_perms(self, request):

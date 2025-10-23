@@ -1,3 +1,4 @@
+import json
 from django.forms.widgets import Widget
 from django.template import loader
 from django.utils.safestring import mark_safe
@@ -14,11 +15,14 @@ class SelectOptionsWidget(Widget):
         if value is None:
             value = {'options': []}
         elif isinstance(value, str):
-            import json
             try:
                 value = json.loads(value)
             except:
                 value = {'options': []}
+
+        # Handle case where value is a list (backwards compatibility with bad data)
+        if isinstance(value, list):
+            value = {'options': value}
 
         if not isinstance(value, dict) or 'options' not in value:
             value = {'options': []}
@@ -29,14 +33,29 @@ class SelectOptionsWidget(Widget):
             if isinstance(option, dict) and 'label' in option and 'value' in option:
                 options.append(option)
 
+        final_attrs = self.build_attrs(self.attrs, attrs)
+        if attrs:
+            final_attrs.update(attrs)
+
         context = {
             'widget': {
                 'name': name,
-                'value': json.dumps(options),
-                'attrs': self.build_attrs(self.attrs, attrs),
+                'value': json.dumps({'options': options}),
+                'attrs': final_attrs,
             }
         }
         return mark_safe(loader.render_to_string(self.template_name, context))
+
+    def value_from_datadict(self, data, files, name):
+        """Extract value from form data"""
+        value = data.get(name, None)
+        if value:
+            try:
+                # Parse the JSON and return as dict
+                return json.loads(value)
+            except:
+                return {'options': []}
+        return {'options': []}
 
     class Media:
         css = {

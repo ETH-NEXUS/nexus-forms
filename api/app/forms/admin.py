@@ -57,38 +57,34 @@ class QuestionAdminForm(forms.ModelForm):
         model = Question
         fields = '__all__'
         widgets = {
-            'meta': SelectOptionsWidget(),
+            'metadata': SelectOptionsWidget(),
             'description': admin_widgets.AdminTextareaWidget,
         }
 
     class Media:
-        js = ('admin/js/jquery.init.js',)
+        js = (
+            'admin/js/jquery.init.js',
+            'admin/js/question-type-handler.js',
+        )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance and isinstance(self.instance.allowed_file_types, list):
             self.fields['allowed_file_types'].initial = self.instance.allowed_file_types
 
-        # Add JavaScript to show/hide file types field based on question type
-        self.fields['type'].widget.attrs['onchange'] = 'handleTypeChange(this);'
-        # Add inline JavaScript to the form
-        self.fields['type'].widget.attrs['data-script'] = '''
-            <script>
-            function handleTypeChange(select) {
-                var fileTypesDiv = document.querySelector('.field-allowed_file_types');
-                if (fileTypesDiv) {
-                    fileTypesDiv.style.display = select.value === 'file' ? 'block' : 'none';
-                }
-            }
-            // Run on page load
-            document.addEventListener('DOMContentLoaded', function() {
-                var typeSelect = document.querySelector('#id_type');
-                if (typeSelect) {
-                    handleTypeChange(typeSelect);
-                }
-            });
-            </script>
-        '''
+        # Apply the SelectOptionsWidget to the metadata field
+        self.fields['metadata'].widget = SelectOptionsWidget()
+
+        # Update label and help text for metadata field
+        self.fields['metadata'].label = 'Options (for select questions)'
+        self.fields['metadata'].help_text = 'Add options for single_select and multiple_select questions using the editor below. This field is hidden for other question types.'
+
+        # Add data attribute to track initial question type for JavaScript
+        current_type = self.instance.type if self.instance and self.instance.pk else None
+        if current_type:
+            self.fields['type'].widget.attrs['data-initial-type'] = current_type
+
+        # Note: Field visibility on load and change is handled in custom.js via addEventListener
 
     def clean_allowed_file_types(self):
         """Ensure that allowed_file_types is stored as a list."""

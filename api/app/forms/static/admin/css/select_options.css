@@ -1,0 +1,159 @@
+.select-options-widget {
+    margin: 0;
+}
+
+.options-list {
+    margin-bottom: 1rem;
+}
+
+.option-item {
+    margin-bottom: 0.75rem;
+    background: white;
+    border: 1px solid rgb(229, 231, 235);
+    border-radius: 0.375rem;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.option-item.dragging {
+    opacity: 0.6;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.option-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem;
+}
+
+.drag-handle {
+    cursor: move;
+    font-size: 1.125rem;
+    color: rgb(156, 163, 175);
+    user-select: none;
+    padding: 0.25rem;
+    transition: color 0.15s ease;
+}
+
+.drag-handle:hover {
+    color: rgb(107, 114, 128);
+}
+
+.option-fields {
+    display: flex;
+    gap: 0.75rem;
+    flex: 1;
+}
+
+.option-label,
+.option-value {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid rgb(209, 213, 219);
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: rgb(17, 24, 39);
+    background: white;
+    transition: all 0.15s ease;
+}
+
+.option-label:focus,
+.option-value:focus {
+    outline: none;
+    border-color: rgb(59, 130, 246);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.option-label::placeholder,
+.option-value::placeholder {
+    color: rgb(156, 163, 175);
+}
+
+.remove-option-btn {
+    background: rgb(239, 68, 68);
+    color: white;
+    border: none;
+    border-radius: 0.375rem;
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.remove-option-btn:hover {
+    background: rgb(220, 38, 38);
+}
+
+.add-option-btn {
+    background: rgb(34, 197, 94);
+    color: white;
+    border: none;
+    border-radius: 0.375rem;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.add-option-btn:hover {
+    background: rgb(22, 163, 74);
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .option-fields {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .option-controls {
+        flex-wrap: wrap;
+    }
+}
+
+/* Dark mode support for Unfold */
+.dark .select-options-widget .option-item {
+    background: rgb(31, 41, 55);
+    border-color: rgb(55, 65, 81);
+}
+
+.dark .select-options-widget .option-label,
+.dark .select-options-widget .option-value {
+    background: rgb(17, 24, 39);
+    border-color: rgb(55, 65, 81);
+    color: rgb(229, 231, 235);
+}
+
+.dark .select-options-widget .option-label:focus,
+.dark .select-options-widget .option-value:focus {
+    border-color: rgb(59, 130, 246);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.dark .select-options-widget .option-label::placeholder,
+.dark .select-options-widget .option-value::placeholder {
+    color: rgb(107, 114, 128);
+}
+
+.dark .select-options-widget .drag-handle {
+    color: rgb(107, 114, 128);
+}
+
+.dark .select-options-widget .drag-handle:hover {
+    color: rgb(156, 163, 175);
+}
+
+.dark .select-options-widget .option-item.dragging {
+    background: rgb(55, 65, 81);
+}

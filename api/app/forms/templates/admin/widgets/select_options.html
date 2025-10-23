@@ -1,0 +1,22 @@
+<div class="select-options-widget" data-field="{{ widget.name }}">
+    <input type="hidden" name="{{ widget.name }}" value="{{ widget.value }}">
+
+    <div class="options-list">
+        <!-- Options will be dynamically added here -->
+    </div>
+
+    <button type="button" class="add-option-btn button">Add Option</button>
+
+    <template class="option-template">
+        <div class="option-item">
+            <div class="option-controls">
+                <span class="drag-handle">☰</span>
+                <div class="option-fields">
+                    <input type="text" class="option-label" placeholder="Label (displayed to users)" />
+                    <input type="text" class="option-value" placeholder="Value (stored in database)" />
+                </div>
+                <button type="button" class="remove-option-btn">×</button>
+            </div>
+        </div>
+    </template>
+</div>

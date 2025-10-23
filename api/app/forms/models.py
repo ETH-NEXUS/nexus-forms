@@ -194,6 +194,7 @@ class ReviewColumn(models.Model):
     COLUMN_TYPE_CHOICES = (
         ('string', 'String'),
         ('boolean', 'Boolean'),
+        ('select', 'Select (Dropdown)'),
     )
     review = HistoricForeignKey(Review, related_name='columns', on_delete=models.CASCADE)
     label = models.CharField(max_length=255)
@@ -202,8 +203,9 @@ class ReviewColumn(models.Model):
         max_length=10,
         choices=COLUMN_TYPE_CHOICES,
         default='boolean',
-        help_text="Select the type for this column: string or boolean."
+        help_text="Select the type for this column: string, boolean, or select."
     )
+    metadata = models.JSONField(default=dict, blank=True, help_text="For select type, store dropdown options here.")
     history = HistoricalRecords()
 
     class Meta:

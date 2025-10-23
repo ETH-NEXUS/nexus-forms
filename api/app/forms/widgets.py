@@ -47,15 +47,17 @@ class SelectOptionsWidget(Widget):
         return mark_safe(loader.render_to_string(self.template_name, context))
 
     def value_from_datadict(self, data, files, name):
-        """Extract value from form data"""
+        """Extract value from form data and return as JSON string for JSONField"""
         value = data.get(name, None)
         if value:
-            try:
-                # Parse the JSON and return as dict
-                return json.loads(value)
-            except:
-                return {'options': []}
-        return {'options': []}
+            # If it's already a string (JSON), return it as-is
+            if isinstance(value, str):
+                return value
+            # If it's a dict (shouldn't happen normally), convert to JSON string
+            elif isinstance(value, dict):
+                return json.dumps(value)
+        # Return empty dict as JSON string
+        return json.dumps({'options': []})
 
     class Media:
         css = {

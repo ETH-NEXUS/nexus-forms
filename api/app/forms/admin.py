@@ -267,9 +267,29 @@ class SubmissionAdmin(SimpleHistoryAdmin, ModelAdmin):
         return ['form', 'user', 'invitation', 'submitted_at']
 
 
+class ReviewColumnAdminForm(forms.ModelForm):
+    class Meta:
+        model = ReviewColumn
+        fields = '__all__'
+        widgets = {
+            'metadata': SelectOptionsWidget(),
+        }
+
+    class Media:
+        js = ('admin/js/review-column-handler.js',)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Apply the SelectOptionsWidget to the metadata field
+        self.fields['metadata'].widget = SelectOptionsWidget()
+        self.fields['metadata'].label = 'Dropdown Options'
+        self.fields['metadata'].help_text = 'Add options for select (dropdown) columns. This field is only used when type is "Select".'
+
+
 class ReviewColumnInline(TabularInline):
     model = ReviewColumn
-    extra = 1
+    form = ReviewColumnAdminForm
+    extra = 0
     ordering = ('position',)
 
 
@@ -350,13 +370,36 @@ class ReviewAdmin(ModelAdmin):
                             'type': 'boolean',
                             'column_id': col.id,
                         }
+                    elif col.type == "select":
+                        # Get options from metadata
+                        options = col.metadata.get('options', []) if isinstance(col.metadata, dict) else []
+                        cell = {
+                            'entry_id': entry.id,
+                            'value': str(entry.content) if entry.content is not None else "",
+                            'type': 'select',
+                            'column_id': col.id,
+                            'options': options,
+                        }
                 else:
+                    # Default values for new entries
+                    if col.type == "select":
+                        options = col.metadata.get('options', []) if isinstance(col.metadata, dict) else []
+                        default_value = ""
+                    elif col.type == "boolean":
+                        default_value = False
+                    else:
+                        default_value = ""
+
                     cell = {
-                        'entry_id': "",  # or a temporary identifier if needed for new entries
-                        'value': "" if col.type == "string" else False,
+                        'entry_id': "",
+                        'value': default_value,
                         'type': col.type,
                         'column_id': col.id,
                     }
+
+                    if col.type == "select":
+                        cell['options'] = options
+
                 row_data.append(cell)
 
             email = submission.user.email if submission.user else "No email"
@@ -389,6 +432,9 @@ class ReviewAdmin(ModelAdmin):
                     if col.type == "boolean":
                         # For checkboxes, absence means unchecked
                         value = True if key in request.POST else False
+                    elif col.type == "select":
+                        # For select dropdowns, get the selected value
+                        value = request.POST.get(key, "")
                     else:
                         # For text/string columns, default to empty string
                         value = request.POST.get(key, "")

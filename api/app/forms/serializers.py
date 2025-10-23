@@ -92,6 +92,30 @@ class SubmissionSerializer(serializers.ModelSerializer):
 
         submission = Submission.objects.create(user=user, **validated_data)
 
+        # Mark invitation as used
+        invitation = validated_data.get('invitation')
+        if invitation:
+            # If invitation was explicitly provided
+            invitation.is_used = True
+            invitation.save()
+        elif user and not user.is_superuser:
+            # If no invitation was provided, try to find one based on user email and form
+            form = validated_data.get('form')
+            if form:
+                try:
+                    invitation = Invitation.objects.get(
+                        email=user.email,
+                        form=form,
+                        is_used=False
+                    )
+                    invitation.is_used = True
+                    invitation.save()
+                    # Also link the invitation to the submission
+                    submission.invitation = invitation
+                    submission.save()
+                except Invitation.DoesNotExist:
+                    pass  # No invitation found, which is okay for admin users or other cases
+
         for i, answer_data in enumerate(answers_data):
             if not isinstance(answer_data, dict):
                 raise serializers.ValidationError({"answers": f"Answer at index {i} must be a dictionary."})

@@ -1,16 +1,15 @@
 services:
   ws:
-    image: ethnexus/smnrp:2.5.1
+    image: ethnexus/smnrpx:3.0.0@sha256:5545a0bac68dabe0e26a7e12fe7b381e838cccec5ec1c2c68efb779367b885ac
+    configs:
+      - source: smnrp
+        target: /run/configs/smnrp.yml
     volumes:
-      - "web_root:/web_root:z"
+      - "web_root:/vol/web_root:ro"
       - ./api/static:/vol/web/static:z
       - ./api/media:/vol/web/media:z
-      # - /etc/pki/tls/certs/DCcerts2023/ldm.nexus.ethz.ch.chain.crt.pem:/etc/letsencrypt/live/ldm.nexus.ethz.ch/fullchain.pem:ro
-      # - /etc/pki/tls/private/key2023/ldm.nexus.ethz.ch.privkey.pem:/etc/letsencrypt/live/ldm.nexus.ethz.ch/privkey.pem:ro
-
     ports:
-      - "8088:80"
-    env_file: .env
+      - "8083:80"
     restart: unless-stopped
     depends_on:
       - api
@@ -33,3 +32,7 @@ services:
     build:
       args:
         DCC_ENV: "prod"
+
+configs:
+  smnrp:
+    file: ./smnrp.yml
